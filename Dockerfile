@@ -5,8 +5,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_NO_CACHE_DIR=1
 
-RUN groupadd --system --gid 10001 amanahops \
-    && useradd --system --uid 10001 --gid amanahops --create-home amanahops
+RUN groupadd --system --gid 10001 nabadgate \
+    && useradd --system --uid 10001 --gid nabadgate --create-home nabadgate
 
 WORKDIR /app
 
