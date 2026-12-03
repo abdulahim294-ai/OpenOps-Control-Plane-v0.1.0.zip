@@ -122,10 +122,11 @@ class OpenOps:
                 self.transition(execution, State.APPROVED)
                 self.event(execution, "APPROVED", actor, {"approver": actor})
                 self.store.update(execution)
-                return self._execute(execution)
+                approved_execution = dict(execution)
         if self_approval:
             # Raise after leaving the DB transaction so the denial audit event is committed.
             raise ValueError("request owner cannot approve their own execution")
+        return self._execute(approved_execution)
 
     def cancel(self, execution_id, actor, tenant_id=None):
         with self.store.execution_lock(execution_id):
@@ -161,7 +162,7 @@ class OpenOps:
             self.transition(execution, State.EXECUTING)
             self.event(execution, "EXECUTION_RETRY", actor)
             self.store.update(execution)
-            return self._execute(execution)
+        return self._execute(execution)
 
     def reject(self, execution_id, actor, reason="rejected", tenant_id=None):
         with self.store.execution_lock(execution_id):
@@ -178,20 +179,48 @@ class OpenOps:
             return execution
 
     def _execute(self, execution):
-        if execution["state"] != State.EXECUTING.value:
-            self.transition(execution, State.EXECUTING)
-        self.event(execution, "EXECUTION_STARTED", execution["actor"])
-        self.event(execution, "ATTEMPT_STARTED", execution["actor"])
+        tenant_id = execution.get("tenant_id", "default")
+        with self.store.execution_lock(execution["id"]):
+            current = self.store.get(execution["id"], tenant_id)
+            if not current:
+                raise KeyError("execution not found")
+            if current["state"] == State.APPROVED.value:
+                self.transition(current, State.EXECUTING)
+            elif current["state"] != State.EXECUTING.value:
+                raise ValueError("execution is not in an executable state")
+            current["attempt_started_at"] = now()
+            self.event(current, "EXECUTION_STARTED", current["actor"])
+            self.event(current, "ATTEMPT_STARTED", current["actor"])
+            self.store.update(current)
+
+        # Do not hold a database transaction or advisory lock while contacting
+        # an external system. The downstream adapter receives a stable idempotency
+        # key and must deduplicate it to handle retries safely.
+        action_payload = dict(current["payload"])
+        action_payload["_openops_execution_id"] = current["id"]
+        action_payload["_openops_tenant_id"] = tenant_id
+        succeeded = False
         try:
-            execution["result"] = ACTIONS[execution["action"]].execute(execution["payload"])
-            self.transition(execution, State.SUCCEEDED)
-            self.event(execution, "EXECUTION_SUCCEEDED", execution["actor"], execution["result"])
+            result = ACTIONS[current["action"]].execute(action_payload)
+            succeeded = True
         except Exception as exc:
-            # Keep the public result bounded; never return a traceback or credentials.
-            execution["result"] = {"error": "action execution failed", "error_type": type(exc).__name__}
-            self.transition(execution, State.FAILED)
-            self.event(execution, "EXECUTION_FAILED", execution["actor"], {
-                "error_type": type(exc).__name__,
-            })
-        self.store.update(execution)
-        return execution
+            result = {"error": "action execution failed", "error_type": type(exc).__name__}
+
+        with self.store.execution_lock(current["id"]):
+            latest = self.store.get(current["id"], tenant_id)
+            if not latest:
+                raise KeyError("execution not found")
+            if latest["state"] != State.EXECUTING.value:
+                # A concurrent administrative intervention must not be overwritten.
+                return latest
+            latest["result"] = result
+            if succeeded:
+                self.transition(latest, State.SUCCEEDED)
+                self.event(latest, "EXECUTION_SUCCEEDED", latest["actor"], result)
+            else:
+                self.transition(latest, State.FAILED)
+                self.event(latest, "EXECUTION_FAILED", latest["actor"], {
+                    "error_type": result.get("error_type", "ExecutionError"),
+                })
+            self.store.update(latest)
+            return latest
