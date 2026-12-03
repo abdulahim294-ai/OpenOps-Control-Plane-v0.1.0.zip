@@ -222,7 +222,7 @@ def create_app(service=None, verifier=None) -> FastAPI:
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["Cache-Control"] = "no-store"
         response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
-        response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+        response.headers["Content-Security-Policy"] = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https:; img-src 'self' data:; form-action 'self' https:; base-uri 'none'; frame-ancestors 'none'"
         response.headers["X-AmanahOps-Version"] = "0.3.0"
         return response
 

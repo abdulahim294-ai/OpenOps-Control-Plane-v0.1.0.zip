@@ -32,6 +32,15 @@ class SecurityTests(unittest.TestCase):
         with self.assertRaises(AuthorizationError):
             authorize(principal, {"approver"})
 
+    def test_console_requires_oidc_public_client_configuration(self):
+        response = self.client.get("/console")
+        self.assertEqual(response.status_code, 503)
+
+    def test_security_headers_keep_console_script_policy(self):
+        response = self.client.get("/health")
+        self.assertIn("script-src 'self' 'unsafe-inline'", response.headers["content-security-policy"])
+        self.assertIn("frame-ancestors 'none'", response.headers["content-security-policy"])
+
     def test_missing_bearer_is_rejected(self):
         response = self.client.get("/runs")
         self.assertEqual(response.status_code, 401)
