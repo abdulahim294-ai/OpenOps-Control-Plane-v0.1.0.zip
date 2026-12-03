@@ -12,6 +12,8 @@ def _store():
     if database_url:
         from openops.storage.postgres import PostgresStore
         return PostgresStore(database_url)
+    if os.getenv("OPENOPS_ENV", "development").lower() == "production":
+        raise RuntimeError("OPENOPS_DATABASE_URL is required in production; refusing SQLite fallback")
     return Store(os.getenv("OPENOPS_DB", "openops.db"))
 
 
