@@ -188,7 +188,7 @@ class WebhookDispatch(Action):
             raise RuntimeError("webhook connector secret is missing or too short")
 
         envelope = {
-            "event": "amanahops.approved_action",
+            "event": "nabadgate.approved_action",
             "execution_id": execution_id,
             "tenant_id": tenant_id,
             "data": payload["data"],
@@ -214,10 +214,10 @@ class WebhookDispatch(Action):
                 headers={
                     "Content-Type": "application/json",
                     "Accept": "application/json",
-                    "User-Agent": "AmanahOps-Webhook/0.3",
-                    "X-AmanahOps-Timestamp": timestamp,
-                    "X-AmanahOps-Signature": f"sha256={digest}",
-                    "X-AmanahOps-Execution-ID": execution_id,
+                    "User-Agent": "NabadGate-Webhook/0.3",
+                    "X-NabadGate-Timestamp": timestamp,
+                    "X-NabadGate-Signature": f"sha256={digest}",
+                    "X-NabadGate-Execution-ID": execution_id,
                     "Idempotency-Key": execution_id,
                 },
             )

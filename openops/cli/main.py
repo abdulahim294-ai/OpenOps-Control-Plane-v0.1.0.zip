@@ -16,7 +16,7 @@ def _store():
 
 
 def main():
-    parser = argparse.ArgumentParser(prog="amanahops")
+    parser = argparse.ArgumentParser(prog="nabadgate")
     sub = parser.add_subparsers(dest="cmd", required=True)
     for command in ["list", "status", "audit", "approve", "reject", "replay", "retry", "recover"]:
         sub.add_parser(command).add_argument("id", nargs="?")

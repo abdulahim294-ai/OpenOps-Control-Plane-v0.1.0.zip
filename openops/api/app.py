@@ -1,4 +1,4 @@
-"""Authenticated API for AmanahOps, the governed automation execution gateway."""
+"""Authenticated API for NabadGate, the governed automation execution gateway."""
 import hashlib
 import os
 import uuid
@@ -184,7 +184,7 @@ def _scoped_idempotency_key(tenant_id: str, supplied: str) -> str:
 def create_app(service=None, verifier=None) -> FastAPI:
     service = service or OpenOps(_build_store())
     app = FastAPI(
-        title="AmanahOps Control Plane",
+        title="NabadGate Control Plane",
         version="0.3.0",
         docs_url="/docs" if os.getenv("OPENOPS_ENABLE_DOCS", "false").lower() == "true" else None,
         redoc_url=None,
@@ -236,7 +236,7 @@ def create_app(service=None, verifier=None) -> FastAPI:
             "connect-src " + connect_sources + "; img-src 'self' data:; "
             "form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
         )
-        response.headers["X-AmanahOps-Version"] = "0.3.0"
+        response.headers["X-NabadGate-Version"] = "0.3.0"
         return response
 
     app.add_middleware(
@@ -301,7 +301,7 @@ def create_app(service=None, verifier=None) -> FastAPI:
 
     @app.get("/health")
     def public_health():
-        return {"status": "ok", "service": "amanahops-control-plane"}
+        return {"status": "ok", "service": "nabadgate-control-plane"}
 
     @app.get("/runs")
     def list_runs(principal: Principal = Depends(require_roles("viewer", "operator", "approver"))):

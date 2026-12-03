@@ -118,8 +118,8 @@
   async function login(){
     if(!config)throw new Error("OIDC console configuration is incomplete.");
     var verifier=randomString(),state=randomString(),codeChallenge=await challenge(verifier);
-    sessionStorage.setItem("amanahops.pkce.verifier",verifier);
-    sessionStorage.setItem("amanahops.pkce.state",state);
+    sessionStorage.setItem("nabadgate.pkce.verifier",verifier);
+    sessionStorage.setItem("nabadgate.pkce.state",state);
     var url=new URL(config.authorization_endpoint);
     url.searchParams.set("client_id",config.client_id);
     url.searchParams.set("redirect_uri",config.redirect_uri);
@@ -132,10 +132,10 @@
     window.location.assign(url.toString());
   }
   async function exchangeCode(code,state){
-    var expected=sessionStorage.getItem("amanahops.pkce.state");
-    var verifier=sessionStorage.getItem("amanahops.pkce.verifier");
-    sessionStorage.removeItem("amanahops.pkce.state");
-    sessionStorage.removeItem("amanahops.pkce.verifier");
+    var expected=sessionStorage.getItem("nabadgate.pkce.state");
+    var verifier=sessionStorage.getItem("nabadgate.pkce.verifier");
+    sessionStorage.removeItem("nabadgate.pkce.state");
+    sessionStorage.removeItem("nabadgate.pkce.verifier");
     if(!expected||!verifier||state!==expected)throw new Error("OIDC state validation failed. Start sign-in again.");
     var form=new URLSearchParams();
     form.set("grant_type","authorization_code");form.set("client_id",config.client_id);
@@ -148,7 +148,7 @@
     accessToken=data.access_token;
     history.replaceState(null,"",config.redirect_uri);
     setSignedIn(true);
-    showNotice("Signed in. API permissions and tenant isolation are enforced by AmanahOps.",false);
+    showNotice("Signed in. API permissions and tenant isolation are enforced by NabadGate.",false);
     await refreshRuns();
   }
   async function start(){
@@ -169,7 +169,7 @@
     try{
       var payload=JSON.parse($("payload").value);
       var key=crypto.randomUUID();
-      var run=await api("/runs",{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify({action:$("action").value,payload:payload,environment:$("environment").value,source:"amanahops-console"})});
+      var run=await api("/runs",{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify({action:$("action").value,payload:payload,environment:$("environment").value,source:"nabadgate-console"})});
       selectedId=run.id;await refreshRuns();await selectRun(run.id);
       showNotice("Execution request created.",false);
     }catch(e){showNotice(e.message,true);}
@@ -178,7 +178,7 @@
     try{
       var payload=JSON.parse($("payload").value);
       var key=crypto.randomUUID();
-      var run=await api("/dry-runs",{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify({action:$("action").value,payload:payload,environment:$("environment").value,source:"amanahops-console"})});
+      var run=await api("/dry-runs",{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify({action:$("action").value,payload:payload,environment:$("environment").value,source:"nabadgate-console"})});
       selectedId=run.id;await refreshRuns();await selectRun(run.id);
       showNotice("Dry run saved. No action was executed.",false);
     }catch(e){showNotice(e.message,true);}
