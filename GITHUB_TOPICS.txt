@@ -1,13 +1,1 @@
-automation
-automation-platform
-ai-agents
-agent-safety
-policy-engine
-workflow-automation
-idempotency
-audit-log
-human-in-the-loop
-devops
-platform-engineering
-security
-open-source
+ai-governance,automation,workflow-security,approval-workflow,oidc,rbac,postgresql,webhooks,n8n,ai-agents,security,audit
