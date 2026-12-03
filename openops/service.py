@@ -1,3 +1,6 @@
+import os
+from datetime import datetime, timezone
+
 from openops.domain import *
 from openops.policy.engine import PolicyEngine
 from openops.risk.engine import RiskEngine
@@ -14,6 +17,7 @@ class OpenOps:
         State.APPROVED: {State.EXECUTING},
         State.EXECUTING: {State.SUCCEEDED, State.FAILED, State.TIMED_OUT},
         State.FAILED: {State.EXECUTING, State.CANCELLED},
+        State.TIMED_OUT: {State.EXECUTING, State.CANCELLED},
     }
 
     def __init__(self, store):
@@ -34,8 +38,17 @@ class OpenOps:
     def create(self, request, dry=False):
         existing = self.store.get_by_key(request.idempotency_key, request.tenant_id)
         if existing:
-            self.event(existing, "IDEMPOTENCY_REPLAY", request.actor, {"idempotency_key": request.idempotency_key})
+            self.event(existing, "IDEMPOTENCY_REPLAY", request.actor, {
+                "idempotency_key": request.idempotency_key,
+            })
             return existing, True
+
+        # Validate action configuration and payload before persisting anything.
+        decision = self.policy.evaluate(request)
+        action = None
+        if decision.allowed:
+            action = ACTIONS[request.action]
+            action.validate(request.payload)
 
         execution = Execution(
             actor=request.actor,
@@ -45,10 +58,11 @@ class OpenOps:
             idempotency_key=request.idempotency_key,
             tenant_id=request.tenant_id,
         ).json()
+
         try:
             self.store.save(execution)
         except Exception:
-            # A unique database constraint is the final concurrency guard.
+            # The database unique constraint remains the final concurrency guard.
             existing = self.store.get_by_key(request.idempotency_key, request.tenant_id)
             if existing:
                 self.event(existing, "IDEMPOTENCY_REPLAY", request.actor, {
@@ -61,7 +75,6 @@ class OpenOps:
         self.event(execution, "REQUEST_RECEIVED", request.actor)
         self.transition(execution, State.VALIDATING)
         self.event(execution, "VALIDATED", request.actor)
-        decision = self.policy.evaluate(request)
         execution["policy"] = decision.__dict__
         self.transition(execution, State.POLICY_CHECK)
         self.event(execution, "POLICY_EVALUATED", request.actor, decision.__dict__)
@@ -87,8 +100,6 @@ class OpenOps:
             execution["policy"]["reasons"] = list(execution["policy"]["reasons"]) + [reason]
             self.event(execution, "RISK_ESCALATED_TO_APPROVAL", request.actor, {"reason": reason})
 
-        action = ACTIONS[request.action]
-        action.validate(request.payload)
         plan = action.plan(request.payload)
         plan.update(risk=assessment.level, approval_required=approval_required)
         execution["plan"] = plan
@@ -108,6 +119,7 @@ class OpenOps:
 
     def approve(self, execution_id, actor, tenant_id=None):
         self_approval = False
+        approved_execution = None
         with self.store.execution_lock(execution_id):
             execution = self.store.get(execution_id, tenant_id)
             if not execution:
@@ -123,8 +135,8 @@ class OpenOps:
                 self.event(execution, "APPROVED", actor, {"approver": actor})
                 self.store.update(execution)
                 approved_execution = dict(execution)
+
         if self_approval:
-            # Raise after leaving the DB transaction so the denial audit event is committed.
             raise ValueError("request owner cannot approve their own execution")
         return self._execute(approved_execution)
 
@@ -133,7 +145,11 @@ class OpenOps:
             execution = self.store.get(execution_id, tenant_id)
             if not execution:
                 raise KeyError("execution not found")
-            if execution["state"] not in {State.AWAITING_APPROVAL.value, State.FAILED.value}:
+            if execution["state"] not in {
+                State.AWAITING_APPROVAL.value,
+                State.FAILED.value,
+                State.TIMED_OUT.value,
+            }:
                 raise ValueError("execution cannot be cancelled in current state")
             self.transition(execution, State.CANCELLED)
             self.event(execution, "CANCELLED", actor)
@@ -152,13 +168,46 @@ class OpenOps:
             self.store.update(execution)
             return execution
 
+    def recover_stale(self, execution_id, actor, tenant_id=None, min_age_seconds=None):
+        threshold = min_age_seconds
+        if threshold is None:
+            threshold = int(os.getenv("OPENOPS_EXECUTION_STALE_SECONDS", "90"))
+        if isinstance(threshold, bool) or threshold < 30:
+            raise ValueError("stale execution threshold must be at least 30 seconds")
+
+        with self.store.execution_lock(execution_id):
+            execution = self.store.get(execution_id, tenant_id)
+            if not execution:
+                raise KeyError("execution not found")
+            if execution["state"] != State.EXECUTING.value:
+                raise ValueError("execution is not currently executing")
+
+            started = execution.get("attempt_started_at")
+            try:
+                started_at = datetime.fromisoformat(started)
+                if started_at.tzinfo is None:
+                    started_at = started_at.replace(tzinfo=timezone.utc)
+            except (TypeError, ValueError):
+                raise ValueError("execution has no valid attempt start time")
+
+            age = (datetime.now(timezone.utc) - started_at).total_seconds()
+            if age < threshold:
+                raise ValueError(
+                    f"execution is not stale; recovery is available after {threshold} seconds"
+                )
+
+            self.transition(execution, State.TIMED_OUT)
+            self.event(execution, "EXECUTION_TIMED_OUT", actor, {"age_seconds": int(age)})
+            self.store.update(execution)
+            return execution
+
     def retry(self, execution_id, actor="system", tenant_id=None):
         with self.store.execution_lock(execution_id):
             execution = self.store.get(execution_id, tenant_id)
             if not execution:
                 raise KeyError("execution not found")
-            if execution["state"] != State.FAILED.value:
-                raise ValueError("only failed executions can be retried")
+            if execution["state"] not in {State.FAILED.value, State.TIMED_OUT.value}:
+                raise ValueError("only failed or timed-out executions can be retried")
             self.transition(execution, State.EXECUTING)
             self.event(execution, "EXECUTION_RETRY", actor)
             self.store.update(execution)
@@ -188,14 +237,15 @@ class OpenOps:
                 self.transition(current, State.EXECUTING)
             elif current["state"] != State.EXECUTING.value:
                 raise ValueError("execution is not in an executable state")
+
             current["attempt_started_at"] = now()
+            current["attempt_count"] = int(current.get("attempt_count", 0)) + 1
             self.event(current, "EXECUTION_STARTED", current["actor"])
             self.event(current, "ATTEMPT_STARTED", current["actor"])
             self.store.update(current)
 
-        # Do not hold a database transaction or advisory lock while contacting
-        # an external system. The downstream adapter receives a stable idempotency
-        # key and must deduplicate it to handle retries safely.
+        # Keep external I/O outside the transaction and advisory lock.
+        # Adapters receive a stable execution ID as a downstream idempotency key.
         action_payload = dict(current["payload"])
         action_payload["_openops_execution_id"] = current["id"]
         action_payload["_openops_tenant_id"] = tenant_id
@@ -211,8 +261,8 @@ class OpenOps:
             if not latest:
                 raise KeyError("execution not found")
             if latest["state"] != State.EXECUTING.value:
-                # A concurrent administrative intervention must not be overwritten.
                 return latest
+
             latest["result"] = result
             if succeeded:
                 self.transition(latest, State.SUCCEEDED)
