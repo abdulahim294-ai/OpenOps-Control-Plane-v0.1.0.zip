@@ -52,7 +52,7 @@ class SecurityTests(unittest.TestCase):
             "OPENOPS_OIDC_TOKEN_ENDPOINT": "https://identity.example.test/token",
             "OPENOPS_OIDC_CLIENT_ID": "public-spa-client",
             "OPENOPS_OIDC_REDIRECT_URI": "http://testserver/console",
-            "OPENOPS_OIDC_AUDIENCE": "amanahops-api",
+            "OPENOPS_OIDC_AUDIENCE": "nabadgate-api",
             "OPENOPS_OIDC_CLIENT_SECRET": "must-never-be-exposed",
         }
         with patch.dict(os.environ, config, clear=False):
@@ -67,7 +67,7 @@ class SecurityTests(unittest.TestCase):
         self.assertEqual(auth_config.json()["client_id"], "public-spa-client")
         self.assertNotIn("client_secret", auth_config.json())
         self.assertNotIn("must-never-be-exposed", auth_config.text)
-        self.assertIn("AmanahOps", console.text)
+        self.assertIn("NabadGate", console.text)
         self.assertIn("code_challenge_method", script.text)
         self.assertIn("sessionStorage", script.text)
         self.assertNotIn("localStorage", script.text)

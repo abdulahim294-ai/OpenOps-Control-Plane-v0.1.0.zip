@@ -48,13 +48,13 @@ class WebhookTests(unittest.TestCase):
         self.env = {
             "OPENOPS_WEBHOOK_CONNECTORS_JSON": json.dumps({
                 "n8n-main": {
-                    "url": "https://hooks.example.com/webhook/amanahops",
-                    "secret_env": "AMANAHOPS_TEST_HOOK_SECRET",
+                    "url": "https://hooks.example.com/webhook/nabadgate",
+                    "secret_env": "NABADGATE_TEST_HOOK_SECRET",
                     "allowed_tenants": ["tenant-a"],
                     "timeout_seconds": 5,
                 }
             }),
-            "AMANAHOPS_TEST_HOOK_SECRET": "test-secret-at-least-thirty-two-bytes-long",
+            "NABADGATE_TEST_HOOK_SECRET": "test-secret-at-least-thirty-two-bytes-long",
         }
 
     def test_signed_delivery_uses_operator_configured_target_and_stable_key(self):
@@ -72,15 +72,15 @@ class WebhookTests(unittest.TestCase):
         request = FakeConnection.last_request
         self.assertEqual(result["status"], "delivered")
         self.assertEqual(request["method"], "POST")
-        self.assertEqual(request["path"], "/webhook/amanahops")
+        self.assertEqual(request["path"], "/webhook/nabadgate")
         self.assertEqual(request["headers"]["Idempotency-Key"], "exec-123")
-        timestamp = request["headers"]["X-AmanahOps-Timestamp"]
+        timestamp = request["headers"]["X-NabadGate-Timestamp"]
         expected = hmac.new(
-            self.env["AMANAHOPS_TEST_HOOK_SECRET"].encode(),
+            self.env["NABADGATE_TEST_HOOK_SECRET"].encode(),
             timestamp.encode() + b"." + request["body"],
             hashlib.sha256,
         ).hexdigest()
-        self.assertEqual(request["headers"]["X-AmanahOps-Signature"], "sha256=" + expected)
+        self.assertEqual(request["headers"]["X-NabadGate-Signature"], "sha256=" + expected)
         self.assertTrue(FakeConnection.last_instance.closed)
 
     def test_tenant_not_in_connector_allowlist_is_denied(self):
@@ -114,14 +114,14 @@ class WebhookTests(unittest.TestCase):
     def test_http_connector_target_is_rejected(self):
         config = json.dumps({
             "bad-target": {
-                "url": "http://hooks.example.com/webhook/amanahops",
-                "secret_env": "AMANAHOPS_TEST_HOOK_SECRET",
+                "url": "http://hooks.example.com/webhook/nabadgate",
+                "secret_env": "NABADGATE_TEST_HOOK_SECRET",
                 "allowed_tenants": ["tenant-a"],
             }
         })
         with patch.dict(os.environ, {
             "OPENOPS_WEBHOOK_CONNECTORS_JSON": config,
-            "AMANAHOPS_TEST_HOOK_SECRET": self.env["AMANAHOPS_TEST_HOOK_SECRET"],
+            "NABADGATE_TEST_HOOK_SECRET": self.env["NABADGATE_TEST_HOOK_SECRET"],
         }, clear=False):
             with self.assertRaises(WebhookConfigurationError):
                 WebhookDispatch()
