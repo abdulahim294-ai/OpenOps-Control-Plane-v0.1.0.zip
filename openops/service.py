@@ -74,16 +74,29 @@ class OpenOps:
         execution["risk"] = assessment.__dict__
         self.transition(execution, State.RISK_ASSESSMENT)
         self.event(execution, "RISK_ASSESSED", request.actor, assessment.__dict__)
+
+        risk_gate = (
+            assessment.level in {Risk.HIGH.value, Risk.CRITICAL.value}
+            or bool(request.payload.get("destructive"))
+            or bool(request.payload.get("large_blast_radius"))
+        )
+        approval_required = decision.approval_required or risk_gate
+        if risk_gate and not decision.approval_required:
+            reason = "high-risk, destructive, or large-blast-radius request requires human approval"
+            execution["policy"]["approval_required"] = True
+            execution["policy"]["reasons"] = list(execution["policy"]["reasons"]) + [reason]
+            self.event(execution, "RISK_ESCALATED_TO_APPROVAL", request.actor, {"reason": reason})
+
         action = ACTIONS[request.action]
         action.validate(request.payload)
         plan = action.plan(request.payload)
-        plan.update(risk=assessment.level, approval_required=decision.approval_required)
+        plan.update(risk=assessment.level, approval_required=approval_required)
         execution["plan"] = plan
 
         if dry:
             self.store.update(execution)
             return execution, False
-        if decision.approval_required:
+        if approval_required:
             self.transition(execution, State.AWAITING_APPROVAL)
             self.event(execution, "APPROVAL_REQUESTED", request.actor)
             self.store.update(execution)
@@ -94,16 +107,25 @@ class OpenOps:
         return self._execute(execution), False
 
     def approve(self, execution_id, actor, tenant_id=None):
+        self_approval = False
         with self.store.execution_lock(execution_id):
             execution = self.store.get(execution_id, tenant_id)
             if not execution:
                 raise KeyError("execution not found")
             if execution["state"] != State.AWAITING_APPROVAL.value:
                 raise ValueError("execution is not awaiting approval")
-            self.transition(execution, State.APPROVED)
-            self.event(execution, "APPROVED", actor, {"approver": actor})
-            self.store.update(execution)
-            return self._execute(execution)
+            if execution.get("actor") == actor:
+                self.event(execution, "SELF_APPROVAL_DENIED", actor)
+                self.store.update(execution)
+                self_approval = True
+            else:
+                self.transition(execution, State.APPROVED)
+                self.event(execution, "APPROVED", actor, {"approver": actor})
+                self.store.update(execution)
+                return self._execute(execution)
+        if self_approval:
+            # Raise after leaving the DB transaction so the denial audit event is committed.
+            raise ValueError("request owner cannot approve their own execution")
 
     def cancel(self, execution_id, actor, tenant_id=None):
         with self.store.execution_lock(execution_id):

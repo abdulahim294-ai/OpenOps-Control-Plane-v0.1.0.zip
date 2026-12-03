@@ -61,6 +61,29 @@ class SecurityTests(unittest.TestCase):
         self.assertIsNone(self.store.get(first["id"], "tenant-b"))
         self.assertEqual(self.store.list("tenant-b"), [])
 
+    def test_request_owner_cannot_approve_own_execution(self):
+        execution = self.service.create(ActionRequest(
+            "send-notification", {}, actor="requester", environment="production",
+            idempotency_key="self-approval-test",
+        ))[0]
+        with self.assertRaisesRegex(ValueError, "cannot approve their own"):
+            self.service.approve(execution["id"], "requester", "default")
+        self.assertEqual(self.store.get(execution["id"])["state"], "AWAITING_APPROVAL")
+        events = [item["event"] for item in self.store.audits(execution["id"])]
+        self.assertIn("SELF_APPROVAL_DENIED", events)
+
+    def test_destructive_request_requires_approval_even_in_development(self):
+        execution = self.service.create(ActionRequest(
+            "record-event", {"event": "would-delete", "destructive": True},
+            actor="operator", environment="development",
+            idempotency_key="destructive-approval-test",
+        ))[0]
+        self.assertEqual(execution["state"], "AWAITING_APPROVAL")
+        self.assertTrue(execution["plan"]["approval_required"])
+        self.assertIn("RISK_ESCALATED_TO_APPROVAL", [
+            item["event"] for item in self.store.audits(execution["id"])
+        ])
+
 
 if __name__ == "__main__":
     unittest.main()

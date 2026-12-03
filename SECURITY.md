@@ -10,10 +10,11 @@ Report suspected vulnerabilities privately to **abdulahim294@gmail.com**. Includ
 
 - OIDC JWT verification against a configured JWKS endpoint; issuer, audience, expiry, issue time, and subject are required.
 - Fixed signing algorithm allowlist (RS256, ES256); algorithm selection is not taken from untrusted configuration.
-- Default-deny role checks for read, execute, and approve operations.
+- Default-deny role checks for read, execute, and approve operations; request owners cannot approve their own executions.
 - Tenant identity is taken from the verified token, never from a request body or actor header.
 - Tenant-scoped idempotency and database queries.
 - PostgreSQL transaction-level advisory locks for serialized state mutations.
+- Human approval is escalated for high/critical risk, destructive actions, and large blast-radius requests.
 - Bounded request bodies based on declared Content-Length; configure ingress streaming limits too.
 - Parameterized SQL, database connection health checks, and bounded connection pools.
 - No secret values or tracebacks are included in public execution failures.

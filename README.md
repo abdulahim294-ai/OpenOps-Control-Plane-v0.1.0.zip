@@ -10,8 +10,8 @@ OpenOps sits between an automation proposal and the action that may change a rea
 
 Automation platforms are good at deciding what they want to do. OpenOps is the control layer that decides whether they are allowed to do it.
 
-- **Policy before side effects:** unknown actions are denied; production and sensitive operations can require approval.
-- **Human-in-the-loop:** approval, rejection, cancellation, expiry, and retry are explicit state transitions.
+- **Policy before side effects:** unknown actions are denied; production, sensitive, high-risk, and destructive operations require human approval.
+- **Human-in-the-loop:** approval, rejection, cancellation, expiry, and retry are explicit state transitions; the requester cannot approve their own request.
 - **Verified identity:** API requests use OIDC-issued JWTs validated against a configured JWKS endpoint.
 - **Least privilege:** roles are checked independently for read, execute, and approve operations.
 - **Tenant isolation:** API access is constrained to the tenant in the verified identity token.
@@ -157,7 +157,7 @@ The API enforces the declared Content-Length limit. The reverse proxy or ingress
 
 ## Licensing
 
-OpenOps 0.2.0 is distributed under the **PolyForm Noncommercial License 1.0.0**. Commercial use, hosted commercial use, resale, or embedding in a revenue-generating product requires separate written permission from the rights holder.
+OpenOps 0.2.0 is distributed under the **PolyForm Noncommercial License 1.0.0**. The license permits noncommercial purposes, specified personal/research/hobby uses without anticipated commercial application, and use by the categories of organizations listed in the license (including charities, educational institutions, public research, public safety or health, environmental protection, and government organizations). Uses outside those permitted purposes—including commercial use by a business, commercial hosting, resale, or commercial embedding—require separate written permission from the rights holder. The license text controls; this summary is not legal advice.
 
 **Commercial licensing enquiries:** abdulahim294@gmail.com
 

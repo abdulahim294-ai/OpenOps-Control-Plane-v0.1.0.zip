@@ -32,7 +32,7 @@ class OIDCVerifier:
     ):
         if not all((issuer, audience, jwks_url)):
             raise ValueError("OIDC issuer, audience and JWKS URL are required")
-        self.issuer = issuer.rstrip("/")
+        self.issuer = issuer
         self.audience = audience
         self.roles_claim = roles_claim
         self.tenant_claim = tenant_claim
