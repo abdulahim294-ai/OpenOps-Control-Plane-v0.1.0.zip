@@ -110,7 +110,7 @@ class OpenOps:
             execution = self.store.get(execution_id, tenant_id)
             if not execution:
                 raise KeyError("execution not found")
-            if execution["state"] not in {State.AWAITING_APPROVAL.value, State.APPROVED.value, State.FAILED.value}:
+            if execution["state"] not in {State.AWAITING_APPROVAL.value, State.FAILED.value}:
                 raise ValueError("execution cannot be cancelled in current state")
             self.transition(execution, State.CANCELLED)
             self.event(execution, "CANCELLED", actor)
