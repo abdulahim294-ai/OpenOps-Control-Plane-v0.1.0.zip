@@ -232,9 +232,9 @@ def create_app(service=None, verifier=None) -> FastAPI:
         )
         connect_sources = "'self'" + (f" {token_origin}" if token_origin else "")
         response.headers["Content-Security-Policy"] = (
-            "default-src 'none'; script-src 'self' 'unsafe-inline'; "
-            "style-src 'self' 'unsafe-inline'; connect-src " + connect_sources + "; "
-            "img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+            "default-src 'none'; script-src 'self'; style-src 'self'; "
+            "connect-src " + connect_sources + "; img-src 'self' data:; "
+            "form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
         )
         response.headers["X-AmanahOps-Version"] = "0.3.0"
         return response
@@ -258,6 +258,20 @@ def create_app(service=None, verifier=None) -> FastAPI:
         if not console_file.is_file():
             raise HTTPException(status_code=404, detail="console assets are not installed")
         return FileResponse(console_file, media_type="text/html")
+
+    @app.get("/console/app.js", include_in_schema=False)
+    def console_script():
+        asset = Path(__file__).resolve().parent / "console" / "app.js"
+        if not asset.is_file():
+            raise HTTPException(status_code=404, detail="console script is not installed")
+        return FileResponse(asset, media_type="application/javascript")
+
+    @app.get("/console/style.css", include_in_schema=False)
+    def console_styles():
+        asset = Path(__file__).resolve().parent / "console" / "style.css"
+        if not asset.is_file():
+            raise HTTPException(status_code=404, detail="console stylesheet is not installed")
+        return FileResponse(asset, media_type="text/css")
 
     @app.get("/auth/config", include_in_schema=False)
     def auth_config():

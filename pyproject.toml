@@ -32,4 +32,4 @@ openops = "openops.cli.main:main"
 include = ["openops*"]
 
 [tool.setuptools.package-data]
-"openops.api" = ["console/*.html"]
+"openops.api" = ["console/*.html", "console/*.js", "console/*.css"]
