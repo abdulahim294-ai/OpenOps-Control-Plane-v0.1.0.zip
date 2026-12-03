@@ -72,6 +72,38 @@ class SecurityTests(unittest.TestCase):
         events = [item["event"] for item in self.store.audits(execution["id"])]
         self.assertIn("SELF_APPROVAL_DENIED", events)
 
+    def test_secret_fields_are_redacted_from_execution_responses(self):
+        response = self.client.post(
+            "/runs",
+            headers={"Authorization": "Bearer operator-a", "Idempotency-Key": "redaction-test-001"},
+            json={
+                "action": "record-event",
+                "payload": {
+                    "event": "safe",
+                    "api_key": "should-not-leak",
+                    "nested": {"refresh_token": "also-secret"},
+                    "notes": "Authorization: Bearer abc.def.ghi",
+                },
+            },
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertNotIn("should-not-leak", response.text)
+        self.assertNotIn("also-secret", response.text)
+        self.assertNotIn("abc.def.ghi", response.text)
+        self.assertIn("[REDACTED]", response.text)
+
+    def test_unconfigured_webhook_is_rejected_before_run_is_saved(self):
+        response = self.client.post(
+            "/runs",
+            headers={"Authorization": "Bearer operator-a", "Idempotency-Key": "webhook-unset-001"},
+            json={
+                "action": "webhook-dispatch",
+                "payload": {"connector_id": "missing", "data": {"x": 1}},
+            },
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(self.store.list("tenant-a"), [])
+
     def test_destructive_request_requires_approval_even_in_development(self):
         execution = self.service.create(ActionRequest(
             "record-event", {"event": "would-delete", "destructive": True},
