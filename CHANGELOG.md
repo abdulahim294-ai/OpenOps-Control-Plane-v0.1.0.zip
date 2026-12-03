@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 — AmanahOps integration-ready pilot foundation
+
+- Rebranded the product as AmanahOps to distinguish it from an unrelated established OpenOps FinOps platform; legacy Python module and environment prefix remain for compatibility.
+- Added signed, operator-allowlisted HTTPS webhook dispatch with tenant allowlists, HMAC-SHA256, DNS public-IP checks, IP pinning, TLS hostname verification, no redirects, and bounded I/O.
+- Moved external I/O outside PostgreSQL transactions and advisory locks.
+- Added stale EXECUTING recovery and guarded retries.
+- Added recursive redaction of common credential fields in API execution and audit responses.
+- Added a streaming request-body limit, including chunked requests.
+- Added tests for webhook signing, tenant restrictions, private-IP rejection, response redaction, and execution recovery.
+- Added commercial pilot and buyer positioning materials; no customer purchase or contract is claimed.
+
 ## 0.2.0 — production-hardening foundation
 
 - Added OIDC JWT verification using a configured JWKS endpoint.
@@ -14,6 +25,6 @@
 
 ## 0.1.0
 
-- Initial local-first OpenOps control plane.
+- Initial local-first control plane.
 - Deterministic policy and transparent risk assessment.
 - Approval state machine, persisted idempotency, dry-run, safe action adapters, audit events, HTTP API, CLI, tests, CI, and release validation.

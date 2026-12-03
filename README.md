@@ -1,78 +1,77 @@
-# OpenOps Control Plane
+# AmanahOps Control Plane
 
-**Policy-first governance for automation and AI execution.**
+**A governed execution gateway for AI agents and business automation.**
 
-OpenOps sits between an automation proposal and the action that may change a real system. It evaluates policy and risk, requires a verified human approval when needed, protects against duplicate requests, executes through constrained adapters, and records a traceable audit history.
+AmanahOps sits between an AI agent or automation workflow and an operation that can change a business system. It evaluates policy and risk, requires separate human approval when needed, and dispatches approved requests to operator-configured HTTPS connectors.
 
-> **Version 0.2.0 — production-hardening foundation.** This release adds OIDC/JWT authentication, role-based access control, tenant-aware API access, and PostgreSQL storage with transaction-scoped execution locks. It is not a security certification and is not production-ready until the deployment requirements below are configured and validated in the target environment.
+AmanahOps complements workflow engines such as n8n and Make. It does not replace them. Its value is the independent control point: identity, tenant isolation, risk gates, approvals, signed delivery, idempotency, and audit evidence.
 
-## Why OpenOps
+> Version 0.3.0 — integration-ready pilot foundation. OIDC/JWT, RBAC, tenant isolation, PostgreSQL, risk gates, separation of duties, signed outbound webhooks, secret redaction, stale-execution recovery, Docker deployment, and CI are implemented and tested. This is not a security certification or a claim of completed enterprise deployment.
 
-Automation platforms are good at deciding what they want to do. OpenOps is the control layer that decides whether they are allowed to do it.
+## The problem
 
-- **Policy before side effects:** unknown actions are denied; production, sensitive, high-risk, and destructive operations require human approval.
-- **Human-in-the-loop:** approval, rejection, cancellation, expiry, and retry are explicit state transitions; the requester cannot approve their own request.
-- **Verified identity:** API requests use OIDC-issued JWTs validated against a configured JWKS endpoint.
-- **Least privilege:** roles are checked independently for read, execute, and approve operations.
-- **Tenant isolation:** API access is constrained to the tenant in the verified identity token.
-- **Duplicate protection:** idempotency keys are scoped to a tenant and protected by database uniqueness.
-- **Distributed coordination:** PostgreSQL transaction-level advisory locks serialize approval and retry transitions across API instances.
-- **Audit evidence:** PostgreSQL audit events use a per-execution SHA-256 hash chain with a verification endpoint.
-- **Safe by default:** built-in actions are deterministic local simulations; no shell execution or live third-party side effects are included.
+An automation can be useful and still be unsafe. A workflow might close a customer ticket, send a sensitive notification, modify a CRM record, or trigger a deployment without a consistent approval trail.
 
-## Execution model
+AmanahOps adds a policy checkpoint before that side effect:
 
 ~~~text
-Automation / AI proposal
-          |
-          v
-  OIDC-authenticated API
-          |
-          v
-  Tenant + RBAC authorization
-          |
-          v
-  Input validation -> Policy -> Risk
-          |
-       Approval?
-       /      \
-     yes       no
-      |         |
-Human decision |
-      |         |
-      +----+----+
-           |
-           v
-  Idempotency + transactional state
-           |
-           v
-     Safe action adapter
-           |
-           v
-  Audit event chain + evidence
+AI agent / n8n / Make / internal application
+                    |
+                    v
+             AmanahOps API
+                    |
+       OIDC identity + tenant + RBAC
+                    |
+           Policy + risk assessment
+                    |
+             Human approval?
+              /           \
+            yes            no
+             |              |
+        Approver role       |
+             |              |
+             +------+-------+
+                    |
+             Execution state
+                    |
+          Signed HTTPS webhook
+             to fixed target
+                    |
+        Target verifies HMAC and
+          deduplicates request
+                    |
+             Audit evidence
 ~~~
 
 ## Current capabilities
 
-| Area | 0.2.0 |
+| Capability | Status |
 |---|---|
-| Deterministic policy and risk evaluation | Implemented |
-| Approval/rejection/cancellation/expiry/retry state machine | Implemented |
-| OIDC/JWT verification with JWKS | Implemented |
-| Role-based API authorization | Implemented |
-| Tenant-aware API reads and actions | Implemented |
-| SQLite local development adapter | Implemented |
-| PostgreSQL storage adapter | Implemented |
-| Transaction-scoped advisory locks for protected transitions | Implemented |
-| Tenant-scoped idempotency | Implemented |
-| PostgreSQL hash-chained audit records | Implemented |
-| Audit-chain verification endpoint | Implemented |
-| Built-in live cloud/CRM/CI/CD integrations | Not included |
-| Distributed worker queue and HA deployment | Deployment-specific extension |
-| Immutable external/WORM audit archive | Deployment-specific extension |
-| Security certification / compliance attestation | Not claimed |
+| OIDC/JWT verification via JWKS | Implemented |
+| Default-deny API roles | Implemented |
+| Tenant-scoped API access and idempotency | Implemented |
+| Policy and risk evaluation | Implemented |
+| High-risk/destructive approval escalation | Implemented |
+| Requester cannot approve own request | Implemented |
+| PostgreSQL JSONB store and transaction advisory locks | Implemented |
+| SHA-256 audit hash chain and verification endpoint | Implemented for PostgreSQL |
+| Signed outbound HTTPS webhook adapter | Implemented |
+| Operator-configured connector allowlist | Implemented |
+| DNS public-IP checks, IP pinning, TLS hostname verification, no redirect following | Implemented |
+| Stable downstream Idempotency-Key | Implemented |
+| Recursive API secret-field redaction | Implemented |
+| Streaming request-body limit | Implemented |
+| Stale execution recovery | Implemented |
+| Non-root Docker image and isolated PostgreSQL Compose deployment | Implemented |
+| Native n8n node or import-ready n8n workflow | Not included |
+| Graphical administration dashboard | Not included |
+| Distributed worker queue / transactional outbox | Not included |
+| External WORM audit archive | Not included |
+| Formal penetration test or compliance certification | Not claimed |
 
-## Quick start: local development
+The built-in record-event, send-notification, create-ticket, and deployment-simulation actions remain deterministic local examples. webhook-dispatch is the first real external delivery adapter. It does not accept a destination URL from the automation payload.
+
+## Quick start
 
 Python 3.10 or later is required.
 
@@ -80,67 +79,73 @@ Python 3.10 or later is required.
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -e ".[dev]"
-python -m unittest discover -s tests
+python -m unittest discover -s tests -v
 python -m openops.cli.main demo
 ~~~
 
+The installed command is amanahops. The legacy openops command remains as a compatibility alias.
+
 ## Container deployment
 
-A non-root container image and Compose deployment are provided. Copy `.env.example` to `.env`, set strong database credentials and valid OIDC issuer/audience/JWKS values, then run:
+Copy the environment template and set a PostgreSQL password plus OIDC issuer, audience, and JWKS URL:
 
 ~~~bash
 cp .env.example .env
-# Edit .env and set the required values
+# Edit .env before starting
+docker compose config --quiet
 docker compose up --build -d
 docker compose ps
 ~~~
 
-The API port is bound to loopback by default. Put a TLS reverse proxy in front of it. PostgreSQL has no published host port and is isolated on an internal network. Do not commit `.env`; for managed production deployments, inject secrets from a secret manager instead.
+The API is bound to 127.0.0.1:8080 by default. Put a TLS reverse proxy in front of it. PostgreSQL has no published host port and sits on an internal network. The application has a separate egress network for OIDC JWKS and configured webhook destinations. Do not commit .env; use a secret manager in managed production.
 
-Start the API locally:
+## Identity and roles
 
-~~~bash
-export OPENOPS_DB=./openops.db
-python -m openops.cli.main serve
+The OIDC access token must contain iss, aud, sub, exp, iat, tenant_id, and roles. Supported roles:
+
+- viewer: read executions and audit evidence.
+- operator: create requests, run dry-runs, cancel, retry, and recover stale executions.
+- approver: approve or reject pending requests.
+- admin: pass API role checks.
+
+Role and tenant claims must be issued by a trusted identity provider after authentication and membership checks. Do not map user-controlled profile fields directly to administrator roles.
+
+## Signed webhook connector
+
+Configure each connector on the server, not in the automation payload. Example OPENOPS_WEBHOOK_CONNECTORS_JSON:
+
+~~~json
+{
+  "n8n-main": {
+    "url": "https://automation.example.com/webhook/amanahops-approved",
+    "secret_env": "AMANAHOPS_N8N_WEBHOOK_SECRET",
+    "allowed_tenants": ["tenant-demo"],
+    "timeout_seconds": 8
+  }
+}
 ~~~
 
-The HTTP API fails closed for protected routes when OIDC is not configured. The local CLI and deterministic demo remain available for development.
+The environment variable named by secret_env must contain a random secret of at least 32 bytes. The automation request only supplies a connector_id and a JSON data object:
 
-## Production configuration
-
-Use PostgreSQL and a real OIDC provider. Never expose the local SQLite configuration or disable authentication to make a deployment appear healthy.
-
-Required environment:
-
-~~~bash
-OPENOPS_ENV=production
-OPENOPS_DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST:5432/openops
-OPENOPS_OIDC_ISSUER=https://identity.example.com/
-OPENOPS_OIDC_AUDIENCE=openops-api
-OPENOPS_OIDC_JWKS_URL=https://identity.example.com/.well-known/jwks.json
-OPENOPS_ALLOWED_HOSTS=ops.example.com
-OPENOPS_CORS_ORIGINS=https://console.example.com
-OPENOPS_OIDC_ROLES_CLAIM=roles
-OPENOPS_OIDC_TENANT_CLAIM=tenant_id
-OPENOPS_MAX_BODY_BYTES=1048576
+~~~json
+{
+  "action": "webhook-dispatch",
+  "environment": "development",
+  "payload": {
+    "connector_id": "n8n-main",
+    "data": {
+      "ticket_id": "T-100",
+      "operation": "close-ticket"
+    }
+  }
+}
 ~~~
 
-See Deployment and Operations documentation for database setup, TLS, secrets, backups, migration, monitoring, and rollout requirements.
+webhook-dispatch always requires human approval. The outbound request uses HTTPS, a fixed administrator-configured URL, a tenant allowlist, public DNS/IP validation, IP-pinned TLS, no redirects, bounded timeout, HMAC-SHA256 signature, and an idempotency key equal to the execution ID. The receiving system must verify the signature and deduplicate that key before performing side effects. See docs/WEBHOOKS.md.
 
-### Roles
+## API endpoints
 
-The token must contain a sub, tenant_id, and roles claim. Supported roles:
-
-- **viewer:** read executions and audit records.
-- **operator:** create/dry-run executions, cancel, and retry.
-- **approver:** approve or reject pending executions.
-- **admin:** administrative override for the API's role checks.
-
-A role name is not a substitute for organization policy. Configure the identity provider so that roles and tenant claims are issued only after trusted authentication and group/organization membership checks.
-
-### API
-
-| Method | Endpoint | Required role |
+| Method | Endpoint | Role |
 |---|---|---|
 | GET | /health | Public |
 | GET | /health/live | Public |
@@ -155,33 +160,40 @@ A role name is not a substitute for organization policy. Configure the identity 
 | POST | /runs/{id}/reject | approver |
 | POST | /runs/{id}/cancel | operator / approver |
 | POST | /runs/{id}/retry | operator |
+| POST | /runs/{id}/recover | operator |
 
-Mutation requests require an Authorization Bearer token and a unique Idempotency-Key header of 8–200 characters.
+Protected routes require an OIDC bearer token. Mutating run creation requires an Idempotency-Key of 8–200 characters. API responses redact common credential-like fields, but clients should still avoid sending long-lived secrets in action data.
 
-## Security boundaries
+## Execution recovery and delivery semantics
 
-OpenOps is a control plane, not a magic guarantee that all downstream systems are safe. Adapter authors must implement their own least-privilege credentials, bounded timeouts, idempotent downstream operations, input validation, and safe compensation semantics.
+External network I/O is not performed while holding a PostgreSQL transaction or advisory lock. The execution record is marked EXECUTING before dispatch. If the process dies during a delivery, the record can remain in that state. After the configured stale threshold (default 90 seconds), an operator can call the recover endpoint, then retry.
 
-PostgreSQL advisory locks coordinate state-changing service operations across instances. They do not make arbitrary external side effects exactly-once. A worker crash between a downstream side effect and a database commit still requires a downstream idempotency key or reconciliation process.
+A retry may repeat the outbound request. Therefore the receiving connector must persist and deduplicate Idempotency-Key before doing any side effect. AmanahOps does not claim exactly-once execution across an arbitrary external system, and this release does not include an automatic worker or reconciler.
 
-A hash chain detects changes to the stored audit sequence when verified against a trusted checkpoint. A database administrator who can rewrite all rows can also recompute an unanchored chain. For stronger evidence, export signed checkpoints to a separately administered immutable/WORM system.
+## Security and operational boundaries
 
-The API enforces the declared Content-Length limit. The reverse proxy or ingress must also enforce a streaming body-size limit, request rate limits, TLS, and connection/time limits.
+- SQLite is for local development and tests; use PostgreSQL for multi-instance deployments.
+- PostgreSQL advisory locks serialize protected state transitions but do not make third-party side effects exactly-once.
+- The audit hash chain is tamper-evident; an administrator who can rewrite the entire database can recompute an unanchored chain. Export signed checkpoints to independently administered WORM storage for stronger evidence.
+- Enforce TLS, streaming body limits, rate limits, timeouts, network egress restrictions, backups, and restore drills at deployment ingress/infrastructure.
+- No formal penetration test, SOC 2 report, ISO certification, or regulatory compliance attestation is claimed.
 
-## Licensing
+## Commercial evaluation
 
-OpenOps 0.2.0 is distributed under the **PolyForm Noncommercial License 1.0.0**. The license permits noncommercial purposes, specified personal/research/hobby uses without anticipated commercial application, and use by the categories of organizations listed in the license (including charities, educational institutions, public research, public safety or health, environmental protection, and government organizations). Uses outside those permitted purposes—including commercial use by a business, commercial hosting, resale, or commercial embedding—require separate written permission from the rights holder. The license text controls; this summary is not legal advice.
+The repository's public source is under PolyForm Noncommercial License 1.0.0. Commercial business use or commercial hosting requires a separate written license from the rights holder. A prospective customer should not treat a public source-code checkout as permission to deploy it in a commercial workflow.
 
-**Commercial licensing enquiries:** abdulahim294@gmail.com
+Commercial pilot and licensing enquiries: abdulahim294@gmail.com
 
-The 0.1.0 archive was previously published under Apache-2.0. See NOTICE-LICENSING.md for the forward-looking license transition. The license is a legal use restriction; source code cannot reliably determine a user's commercial intent or prevent every unauthorized use.
+AmanahOps is a working product name. Trademark and domain clearance have not been completed. The GitHub repository retains its historical OpenOps slug during this evaluation; the product branding is being separated to avoid confusion with the unrelated OpenOps FinOps platform.
 
-## Contributing and security
+## Documentation
 
-- Contributing guide
-- Security policy
-- Threat model
-- Architecture
-- API reference
-
-Please do not disclose security vulnerabilities in public issues. Contact the maintainer at **abdulahim294@gmail.com**.
+- docs/WEBHOOKS.md
+- docs/DEPLOYMENT.md
+- docs/API.md
+- docs/ARCHITECTURE.md
+- docs/OPERATIONS.md
+- SECURITY.md
+- THREAT-MODEL.md
+- PILOT-OFFER.md
+- SALES-ONE-PAGER.md
