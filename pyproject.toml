@@ -1,13 +1,35 @@
 [build-system]
-requires = []
-build-backend = "build_backend"
-backend-path = ["."]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
 
 [project]
-name = "openops-control-plane"
-version = "0.1.0"
-description = "Open-source control plane for safer automation execution"
+name = "nabadgate-control-plane"
+version = "0.3.0"
+description = "Policy-gated execution gateway for AI agents and business automation"
+readme = "README.md"
 requires-python = ">=3.10"
-license = {text = "Apache-2.0"}
+license = { text = "PolyForm-Noncommercial-1.0.0" }
+dependencies = [
+  "fastapi>=0.115,<1.0",
+  "uvicorn[standard]>=0.30,<1.0",
+  "PyJWT[crypto]>=2.10,<3.0",
+  "SQLAlchemy>=2.0,<3.0",
+  "psycopg[binary]>=3.2,<4.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "httpx>=0.27,<1.0",
+  "pytest>=8.0,<10.0",
+  "pip-audit>=2.7,<3.0",
+]
+
 [project.scripts]
+nabadgate = "openops.cli.main:main"
 openops = "openops.cli.main:main"
+
+[tool.setuptools.packages.find]
+include = ["openops*"]
+
+[tool.setuptools.package-data]
+"openops.api" = ["console/*.html", "console/*.js", "console/*.css"]

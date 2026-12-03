@@ -1,0 +1,76 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - nabadgate-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"${POSTGRES_USER}\" -d \"${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - data
+    security_opt:
+      - no-new-privileges:true
+
+  nabadgate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      OPENOPS_ENV: ${OPENOPS_ENV:-production}
+      OPENOPS_HOST: 0.0.0.0
+      OPENOPS_PORT: "8080"
+      OPENOPS_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      OPENOPS_OIDC_ISSUER: ${OPENOPS_OIDC_ISSUER:?Set OPENOPS_OIDC_ISSUER in .env}
+      OPENOPS_OIDC_AUDIENCE: ${OPENOPS_OIDC_AUDIENCE:?Set OPENOPS_OIDC_AUDIENCE in .env}
+      OPENOPS_OIDC_JWKS_URL: ${OPENOPS_OIDC_JWKS_URL:?Set OPENOPS_OIDC_JWKS_URL in .env}
+      OPENOPS_OIDC_AUTHORIZATION_ENDPOINT: ${OPENOPS_OIDC_AUTHORIZATION_ENDPOINT:-}
+      OPENOPS_OIDC_TOKEN_ENDPOINT: ${OPENOPS_OIDC_TOKEN_ENDPOINT:-}
+      OPENOPS_OIDC_CLIENT_ID: ${OPENOPS_OIDC_CLIENT_ID:-}
+      OPENOPS_OIDC_REDIRECT_URI: ${OPENOPS_OIDC_REDIRECT_URI:-}
+      OPENOPS_OIDC_SCOPE: ${OPENOPS_OIDC_SCOPE:-openid profile email}
+      OPENOPS_OIDC_ROLES_CLAIM: ${OPENOPS_OIDC_ROLES_CLAIM:-roles}
+      OPENOPS_OIDC_TENANT_CLAIM: ${OPENOPS_OIDC_TENANT_CLAIM:-tenant_id}
+      OPENOPS_ALLOWED_HOSTS: ${OPENOPS_ALLOWED_HOSTS:?Set OPENOPS_ALLOWED_HOSTS in .env}
+      OPENOPS_CORS_ORIGINS: ${OPENOPS_CORS_ORIGINS:-}
+      OPENOPS_MAX_BODY_BYTES: ${OPENOPS_MAX_BODY_BYTES:-1048576}
+      OPENOPS_ENABLE_DOCS: ${OPENOPS_ENABLE_DOCS:-false}
+      OPENOPS_EXECUTION_STALE_SECONDS: ${OPENOPS_EXECUTION_STALE_SECONDS:-90}
+      OPENOPS_WEBHOOK_CONNECTORS_JSON: ${OPENOPS_WEBHOOK_CONNECTORS_JSON:?Set OPENOPS_WEBHOOK_CONNECTORS_JSON in .env}
+      NABADGATE_N8N_WEBHOOK_SECRET: ${NABADGATE_N8N_WEBHOOK_SECRET:-}
+    ports:
+      - "127.0.0.1:8080:8080"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health/ready', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    networks:
+      - data
+      - egress
+
+volumes:
+  nabadgate-postgres-data:
+
+networks:
+  data:
+    internal: true
+  egress:

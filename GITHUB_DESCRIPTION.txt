@@ -1,1 +1,1 @@
-Open-source control plane for safer automation: policy, risk, approvals, idempotency, deterministic execution, and audit trails.
+NabadGate — policy-gated execution gateway for AI agents and business automation, with OIDC, tenant RBAC, human approvals, signed webhooks and PostgreSQL audit.

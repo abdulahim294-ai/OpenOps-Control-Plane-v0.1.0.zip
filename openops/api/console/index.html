@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>NabadGate Control Console</title>
+<link rel="stylesheet" href="/console/style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><div class="mark">N</div><div><strong>NabadGate</strong><small>Governed automation execution</small></div></div>
+  <div class="top-actions"><span id="authState" class="status">Not signed in</span><button id="loginBtn" class="primary">Sign in</button><button id="logoutBtn" class="hidden">Sign out</button></div>
+</header>
+<main class="wrap">
+  <h1>Control console</h1>
+  <p class="sub">Review requests, enforce separation of duties, and inspect the evidence trail before and after a workflow action.</p>
+  <div id="notice" class="notice">Connect your organization's OIDC account to load your tenant's executions. Permissions are enforced by the API, not this page.</div>
+  <div class="metrics">
+    <div class="metric"><b id="countPending">—</b><span>Awaiting approval</span></div>
+    <div class="metric"><b id="countFailed">—</b><span>Failed / timed out</span></div>
+    <div class="metric"><b id="countSucceeded">—</b><span>Succeeded</span></div>
+  </div>
+  <div class="grid">
+    <div class="stack">
+      <section class="panel">
+        <div class="row between"><h2>New execution request</h2><span class="pill">Operator</span></div>
+        <label for="action">Action</label>
+        <select id="action">
+          <option value="record-event">record-event (local demo)</option>
+          <option value="webhook-dispatch">webhook-dispatch (external, approval required)</option>
+          <option value="send-notification">send-notification (simulation)</option>
+          <option value="deployment-simulation">deployment-simulation</option>
+        </select>
+        <label for="environment">Environment</label>
+        <select id="environment"><option>development</option><option>staging</option><option>production</option></select>
+        <label for="payload">Payload JSON</label>
+        <textarea id="payload" spellcheck="false">{
+  "event": "pilot-request-created"
+}</textarea>
+        <div class="actions"><button id="createBtn" class="primary" disabled>Create request</button><button id="dryBtn" disabled>Dry run</button></div>
+      </section>
+      <section class="panel">
+        <div class="row between"><h2>Recent executions</h2><button id="refreshBtn" disabled>Refresh</button></div>
+        <div id="runList" class="run-list"><div class="empty">Sign in to see executions in your tenant.</div></div>
+      </section>
+    </div>
+    <div class="stack">
+      <section class="panel">
+        <div class="row between"><h2>Execution details</h2><span id="statePill" class="pill">No selection</span></div>
+        <div id="detailEmpty" class="empty">Select a request to inspect its state, policy, risk, and action result.</div>
+        <div id="detailBody" class="hidden">
+          <div class="detail">
+            <div class="kv"><small>Execution ID</small><div id="dId"></div></div>
+            <div class="kv"><small>Actor</small><div id="dActor"></div></div>
+            <div class="kv"><small>Action</small><div id="dAction"></div></div>
+            <div class="kv"><small>Environment</small><div id="dEnv"></div></div>
+            <div class="kv"><small>Risk</small><div id="dRisk"></div></div>
+            <div class="kv"><small>Approval required</small><div id="dApproval"></div></div>
+          </div>
+          <div class="actions" id="decisionActions">
+            <button id="approveBtn" class="primary hidden">Approve</button>
+            <button id="rejectBtn" class="danger hidden">Reject</button>
+            <button id="cancelBtn" class="hidden">Cancel</button>
+            <button id="retryBtn" class="hidden">Retry</button>
+            <button id="recoverBtn" class="hidden">Recover stale run</button>
+          </div>
+          <label>Policy decision</label><pre id="dPolicy"></pre>
+          <label>Risk assessment</label><pre id="dRiskJson"></pre>
+          <label>Payload and result</label><pre id="dResult"></pre>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="row between"><h2>Audit evidence</h2><button id="verifyBtn" disabled>Verify chain</button></div>
+        <div id="verifyResult" class="status">Select an execution to inspect audit events.</div>
+        <div id="auditList" class="audit"></div>
+      </section>
+    </div>
+  </div>
+  <footer>Access tokens remain in page memory only. OIDC state and PKCE verifier use tab-scoped session storage. Server-side roles and tenant boundaries remain authoritative.</footer>
+</main>
+<script src="/console/app.js" defer></script>
+</body>
+</html>
