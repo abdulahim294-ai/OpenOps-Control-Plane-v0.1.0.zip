@@ -5,6 +5,8 @@ import uuid
 from typing import Any, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
+from fastapi.responses import FileResponse
+from pathlib import Path
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
@@ -228,6 +230,35 @@ def create_app(service=None, verifier=None) -> FastAPI:
         RequestBodyLimitMiddleware,
         max_bytes=int(os.getenv("OPENOPS_MAX_BODY_BYTES", "1048576")),
     )
+
+    @app.get("/console", include_in_schema=False)
+    def console():
+        required = [
+            "OPENOPS_OIDC_AUTHORIZATION_ENDPOINT",
+            "OPENOPS_OIDC_TOKEN_ENDPOINT",
+            "OPENOPS_OIDC_CLIENT_ID",
+            "OPENOPS_OIDC_REDIRECT_URI",
+        ]
+        if any(not os.getenv(name) for name in required):
+            raise HTTPException(status_code=503, detail="OIDC console configuration is incomplete")
+        console_file = Path(__file__).resolve().parents[2] / "console" / "index.html"
+        if not console_file.is_file():
+            raise HTTPException(status_code=404, detail="console assets are not installed")
+        return FileResponse(console_file, media_type="text/html")
+
+    @app.get("/auth/config", include_in_schema=False)
+    def auth_config():
+        values = {
+            "authorization_endpoint": os.getenv("OPENOPS_OIDC_AUTHORIZATION_ENDPOINT"),
+            "token_endpoint": os.getenv("OPENOPS_OIDC_TOKEN_ENDPOINT"),
+            "client_id": os.getenv("OPENOPS_OIDC_CLIENT_ID"),
+            "redirect_uri": os.getenv("OPENOPS_OIDC_REDIRECT_URI"),
+        }
+        if any(not value for value in values.values()):
+            raise HTTPException(status_code=503, detail="OIDC console configuration is incomplete")
+        values["scope"] = os.getenv("OPENOPS_OIDC_SCOPE", "openid profile email")
+        values["audience"] = os.getenv("OPENOPS_OIDC_AUDIENCE", "")
+        return values
 
     @app.get("/health/live", include_in_schema=False)
     def liveness():
