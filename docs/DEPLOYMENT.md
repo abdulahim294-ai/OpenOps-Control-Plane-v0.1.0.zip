@@ -25,7 +25,7 @@ Create a dedicated database and least-privilege application role. The applicatio
 
 Set OPENOPS_DATABASE_URL to a PostgreSQL 14+ URL using the psycopg driver:
 
-postgresql+psycopg://USER:PASSWORD@HOST:5432/openops
+postgresql+psycopg://USER:PASSWORD@HOST:5432/amanahops
 
 Use private networking, TLS to the database, encrypted backups, and tested point-in-time recovery. Avoid placing the URL in source control or shell history.
 
