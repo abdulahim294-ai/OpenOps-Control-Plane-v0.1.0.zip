@@ -68,7 +68,7 @@ class SecurityTests(unittest.TestCase):
         self.assertNotIn("client_secret", auth_config.json())
         self.assertNotIn("must-never-be-exposed", auth_config.text)
         self.assertIn("NabadGate", console.text)
-        self.assertNotRegex(console.text, r'\\sstyle="')
+        self.assertNotIn('style="', console.text)
         self.assertIn("code_challenge_method", script.text)
         self.assertIn("sessionStorage", script.text)
         self.assertNotIn("localStorage", script.text)
