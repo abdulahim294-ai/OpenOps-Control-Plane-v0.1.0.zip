@@ -1,4 +1,4 @@
-# AmanahOps API reference
+# NabadGate API reference
 
 Protected routes require an OIDC JWT in an Authorization Bearer header. Run creation and dry-run requests require an Idempotency-Key.
 
@@ -66,7 +66,7 @@ OPENOPS_WEBHOOK_CONNECTORS_JSON is an operator-managed JSON object mapping conne
 
 Only connector_id and data are accepted from the payload. Arbitrary URLs, credentials, headers, and redirects are not accepted from an automation request. The action is always approval-gated and its response includes only delivery status, connector ID, HTTP status, and the stable execution idempotency key.
 
-The receiver should verify X-AmanahOps-Signature as HMAC-SHA256 over timestamp + "." + raw_request_body, reject stale timestamps (recommended maximum skew: 5 minutes), compare signatures in constant time, and persist Idempotency-Key to deduplicate before side effects.
+The receiver should verify X-NabadGate-Signature as HMAC-SHA256 over timestamp + "." + raw_request_body, reject stale timestamps (recommended maximum skew: 5 minutes), compare signatures in constant time, and persist Idempotency-Key to deduplicate before side effects.
 
 ## Role behavior
 

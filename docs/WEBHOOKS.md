@@ -1,14 +1,14 @@
 # Signed webhook integration
 
-AmanahOps delivers approved actions to a fixed HTTPS connector configured by the operator. It never accepts a target URL from an untrusted automation payload.
+NabadGate delivers approved actions to a fixed HTTPS connector configured by the operator. It never accepts a target URL from an untrusted automation payload.
 
 ## 1. Configure a connector
 
 Example environment variables:
 
 ~~~bash
-OPENOPS_WEBHOOK_CONNECTORS_JSON='{"n8n-main":{"url":"https://automation.example.com/webhook/amanahops-approved","secret_env":"AMANAHOPS_N8N_WEBHOOK_SECRET","allowed_tenants":["tenant-demo"],"timeout_seconds":8}}'
-AMANAHOPS_N8N_WEBHOOK_SECRET='GENERATE_A_RANDOM_SECRET_AT_LEAST_32_BYTES'
+OPENOPS_WEBHOOK_CONNECTORS_JSON='{"n8n-main":{"url":"https://automation.example.com/webhook/nabadgate-approved","secret_env":"NABADGATE_N8N_WEBHOOK_SECRET","allowed_tenants":["tenant-demo"],"timeout_seconds":8}}'
+NABADGATE_N8N_WEBHOOK_SECRET='GENERATE_A_RANDOM_SECRET_AT_LEAST_32_BYTES'
 ~~~
 
 allowed_tenants is mandatory and must list exact tenant IDs. Use a different secret for each connector. Inject secrets from your deployment secret manager in production.
@@ -39,11 +39,11 @@ webhook-dispatch always enters AWAITING_APPROVAL, even in development. An approv
 
 ## 3. Verify the signature at the receiver
 
-AmanahOps sends these headers:
+NabadGate sends these headers:
 
-- X-AmanahOps-Timestamp: Unix timestamp in seconds.
-- X-AmanahOps-Signature: sha256=<hex HMAC>.
-- X-AmanahOps-Execution-ID: immutable execution ID.
+- X-NabadGate-Timestamp: Unix timestamp in seconds.
+- X-NabadGate-Signature: sha256=<hex HMAC>.
+- X-NabadGate-Execution-ID: immutable execution ID.
 - Idempotency-Key: same execution ID.
 
 The signature is HMAC-SHA256(secret, timestamp + "." + raw_request_body).
@@ -60,15 +60,15 @@ import time
 from fastapi import FastAPI, HTTPException, Request
 
 app = FastAPI()
-SECRET = os.environ["AMANAHOPS_N8N_WEBHOOK_SECRET"]
+SECRET = os.environ["NABADGATE_N8N_WEBHOOK_SECRET"]
 _seen = set()
 
 
-@app.post("/webhook/amanahops-approved")
+@app.post("/webhook/nabadgate-approved")
 async def receive(request: Request):
     raw = await request.body()
-    timestamp = request.headers.get("X-AmanahOps-Timestamp", "")
-    signature = request.headers.get("X-AmanahOps-Signature", "")
+    timestamp = request.headers.get("X-NabadGate-Timestamp", "")
+    signature = request.headers.get("X-NabadGate-Signature", "")
     key = request.headers.get("Idempotency-Key", "")
 
     try:
@@ -124,8 +124,8 @@ POST /runs/<execution-id>/retry
 Authorization: Bearer <operator-token>
 ~~~
 
-A retry may send the same event again. The receiver must enforce a durable unique constraint on Idempotency-Key and deduplicate before applying side effects. AmanahOps does not promise exactly-once semantics for external systems.
+A retry may send the same event again. The receiver must enforce a durable unique constraint on Idempotency-Key and deduplicate before applying side effects. NabadGate does not promise exactly-once semantics for external systems.
 
 ## n8n integration boundary
 
-Use n8n's HTTP Request node to submit the action to AmanahOps, then configure an n8n Webhook node at the fixed receiver URL. Verify the HMAC and timestamp before connecting the event to any action that changes data. This release provides a standard signed webhook contract; it does not include a native n8n node or a prebuilt import-ready workflow.
+Use n8n's HTTP Request node to submit the action to NabadGate, then configure an n8n Webhook node at the fixed receiver URL. Verify the HMAC and timestamp before connecting the event to any action that changes data. This release provides a standard signed webhook contract; it does not include a native n8n node or a prebuilt import-ready workflow.

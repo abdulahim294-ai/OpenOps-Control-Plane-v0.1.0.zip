@@ -2,11 +2,11 @@
 
 Last reviewed: 3 December 2026.
 
-This file separates public evidence from sales assumptions. It does not claim that any named company has asked to buy AmanahOps.
+This file separates public evidence from sales assumptions. It does not claim that any named company has asked to buy NabadGate.
 
 ## The problem category exists
 
-An October 2026 public pricing index sampled 966 AI automation agencies, of which 149 published prices. Among the published figures, the one-off project starting-price median was USD 4,000 (65 agencies); its workflow-automation category median was USD 2,500 (30 agencies). These are agency service prices, not software-license valuations and not direct evidence of demand for AmanahOps.
+An October 2026 public pricing index sampled 966 AI automation agencies, of which 149 published prices. Among the published figures, the one-off project starting-price median was USD 4,000 (65 agencies); its workflow-automation category median was USD 2,500 (30 agencies). These are agency service prices, not software-license valuations and not direct evidence of demand for NabadGate.
 
 Source: Cofounderbase, AI agency prices, October 2026:
 https://www.cofounderbase.com/ai-agency-prices/
@@ -30,7 +30,7 @@ No public evidence currently confirms an open purchase request, urgent procureme
 
 ## Product positioning
 
-AmanahOps is an approval and execution-control gateway that complements n8n, Make and custom agents. It is not another general workflow builder. The first sale should be a fixed-scope paid pilot, not a whole-company source-code sale or an exclusive acquisition.
+NabadGate is an approval and execution-control gateway that complements n8n, Make and custom agents. It is not another general workflow builder. The first sale should be a fixed-scope paid pilot, not a whole-company source-code sale or an exclusive acquisition.
 
 The public PolyForm Noncommercial license does not authorize a business to deploy version 0.3.0 commercially. Each pilot needs a separate written commercial permission from the rights holder. The pilot offer and a draft license template are in the repository. Have a lawyer review the actual agreement.
 

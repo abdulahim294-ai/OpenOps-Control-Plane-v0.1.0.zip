@@ -1,4 +1,4 @@
-# AmanahOps browser console
+# NabadGate browser console
 
 The console is served from the same origin as the API at /console. It is a lightweight operational interface for reviewing executions and approvals, not a full multi-tenant administration or billing portal.
 
@@ -12,9 +12,9 @@ Set these environment variables:
 OPENOPS_OIDC_AUTHORIZATION_ENDPOINT=https://identity.example.com/authorize
 OPENOPS_OIDC_TOKEN_ENDPOINT=https://identity.example.com/oauth/token
 OPENOPS_OIDC_CLIENT_ID=YOUR_PUBLIC_SPA_CLIENT_ID
-OPENOPS_OIDC_REDIRECT_URI=https://amanahops.example.com/console
+OPENOPS_OIDC_REDIRECT_URI=https://nabadgate.example.com/console
 OPENOPS_OIDC_SCOPE=openid profile email
-OPENOPS_OIDC_AUDIENCE=amanahops-api
+OPENOPS_OIDC_AUDIENCE=nabadgate-api
 ~~~
 
 Register the exact redirect URI, including path, in the identity provider. Add the console origin to the provider's allowed web origins and allow browser CORS for the token endpoint. The provider must issue an API access token with the expected issuer, audience, subject, tenant_id and roles claims. Map the operator, approver, viewer and admin roles in the provider; role claims must not come from user-editable profile fields.

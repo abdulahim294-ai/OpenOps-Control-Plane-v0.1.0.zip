@@ -1,6 +1,6 @@
 # Architecture
 
-AmanahOps is a policy-gated execution gateway. It is designed to sit between an AI agent/automation platform and a side-effecting connector.
+NabadGate is a policy-gated execution gateway. It is designed to sit between an AI agent/automation platform and a side-effecting connector.
 
 ## Request path
 

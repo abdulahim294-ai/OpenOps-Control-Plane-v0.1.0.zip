@@ -4,11 +4,11 @@ This guide describes the minimum production deployment shape. It does not replac
 
 ## Container deployment
 
-The repository includes a non-root Dockerfile and a Compose stack for AmanahOps plus PostgreSQL. Copy `.env.example` to `.env`, set a unique database password and the OIDC issuer/audience/JWKS URL, then run `docker compose up --build -d`. The API port binds to `127.0.0.1:8080`; terminate TLS at a reverse proxy and restrict access to that proxy. PostgreSQL is not published on the host and sits on an internal Docker network. The application has a separate egress network for fetching OIDC JWKS and sending approved webhook requests. Configure OPENOPS_WEBHOOK_CONNECTORS_JSON with fixed connector URLs and allowed tenant IDs; each connector secret_env must name a secret provided to the application container. Use an empty object when no outbound connectors are enabled. The Compose `.env` mechanism is a local deployment convenience, not a substitute for a managed secret store in production. URL-encode reserved characters in the PostgreSQL password when it is interpolated into `OPENOPS_DATABASE_URL`.
+The repository includes a non-root Dockerfile and a Compose stack for NabadGate plus PostgreSQL. Copy `.env.example` to `.env`, set a unique database password and the OIDC issuer/audience/JWKS URL, then run `docker compose up --build -d`. The API port binds to `127.0.0.1:8080`; terminate TLS at a reverse proxy and restrict access to that proxy. PostgreSQL is not published on the host and sits on an internal Docker network. The application has a separate egress network for fetching OIDC JWKS and sending approved webhook requests. Configure OPENOPS_WEBHOOK_CONNECTORS_JSON with fixed connector URLs and allowed tenant IDs; each connector secret_env must name a secret provided to the application container. Use an empty object when no outbound connectors are enabled. The Compose `.env` mechanism is a local deployment convenience, not a substitute for a managed secret store in production. URL-encode reserved characters in the PostgreSQL password when it is interpolated into `OPENOPS_DATABASE_URL`.
 
 ## 1. Identity provider
 
-Configure an OIDC provider to issue access tokens for the AmanahOps API audience. Tokens must contain:
+Configure an OIDC provider to issue access tokens for the NabadGate API audience. Tokens must contain:
 
 - iss: the exact issuer URL configured in OPENOPS_OIDC_ISSUER.
 - aud: OPENOPS_OIDC_AUDIENCE.
@@ -21,11 +21,11 @@ Publish the provider's JWKS endpoint. Do not map user-controlled profile attribu
 
 ## 2. PostgreSQL
 
-Create a dedicated database and least-privilege application role. The application role needs to create/alter the AmanahOps tables during first startup and then perform CRUD on the AmanahOps tables; for stricter environments, run schema creation as a migration job and remove DDL permissions from the runtime role.
+Create a dedicated database and least-privilege application role. The application role needs to create/alter the NabadGate tables during first startup and then perform CRUD on the NabadGate tables; for stricter environments, run schema creation as a migration job and remove DDL permissions from the runtime role.
 
 Set OPENOPS_DATABASE_URL to a PostgreSQL 14+ URL using the psycopg driver:
 
-postgresql+psycopg://USER:PASSWORD@HOST:5432/amanahops
+postgresql+psycopg://USER:PASSWORD@HOST:5432/nabadgate
 
 Use private networking, TLS to the database, encrypted backups, and tested point-in-time recovery. Avoid placing the URL in source control or shell history.
 
@@ -40,7 +40,7 @@ OPENOPS_OIDC_JWKS_URL=https://identity.example.com/.well-known/jwks.json
 OPENOPS_OIDC_AUTHORIZATION_ENDPOINT=https://identity.example.com/authorize
 OPENOPS_OIDC_TOKEN_ENDPOINT=https://identity.example.com/oauth/token
 OPENOPS_OIDC_CLIENT_ID=YOUR_PUBLIC_SPA_CLIENT_ID
-OPENOPS_OIDC_REDIRECT_URI=https://amanahops.example.com/console
+OPENOPS_OIDC_REDIRECT_URI=https://nabadgate.example.com/console
 OPENOPS_OIDC_SCOPE=openid profile email
 OPENOPS_ALLOWED_HOSTS=ops.example.com
 OPENOPS_CORS_ORIGINS=https://console.example.com
@@ -49,7 +49,7 @@ OPENOPS_OIDC_TENANT_CLAIM=tenant_id
 OPENOPS_MAX_BODY_BYTES=1048576
 OPENOPS_EXECUTION_STALE_SECONDS=90
 OPENOPS_WEBHOOK_CONNECTORS_JSON='{}'
-AMANAHOPS_N8N_WEBHOOK_SECRET=<secret-manager-value>
+NABADGATE_N8N_WEBHOOK_SECRET=<secret-manager-value>
 OPENOPS_ENABLE_DOCS=false
 ~~~
 
