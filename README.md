@@ -84,6 +84,19 @@ python -m unittest discover -s tests
 python -m openops.cli.main demo
 ~~~
 
+## Container deployment
+
+A non-root container image and Compose deployment are provided. Copy `.env.example` to `.env`, set strong database credentials and valid OIDC issuer/audience/JWKS values, then run:
+
+~~~bash
+cp .env.example .env
+# Edit .env and set the required values
+docker compose up --build -d
+docker compose ps
+~~~
+
+The API port is bound to loopback by default. Put a TLS reverse proxy in front of it. PostgreSQL has no published host port and is isolated on an internal network. Do not commit `.env`; for managed production deployments, inject secrets from a secret manager instead.
+
 Start the API locally:
 
 ~~~bash

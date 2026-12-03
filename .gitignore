@@ -1,5 +1,14 @@
 .venv/
 __pycache__/
-*.pyc
+*.py[cod]
 *.db
 .pytest_cache/
+.env
+.env.*
+!.env.example
+.DS_Store
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/

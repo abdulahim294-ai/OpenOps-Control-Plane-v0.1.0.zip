@@ -2,6 +2,10 @@
 
 This guide describes the minimum production deployment shape. It does not replace a security review or an organization-specific runbook.
 
+## Container deployment
+
+The repository includes a non-root Dockerfile and a Compose stack for OpenOps plus PostgreSQL. Copy `.env.example` to `.env`, set a unique database password and the OIDC issuer/audience/JWKS URL, then run `docker compose up --build -d`. The API port binds to `127.0.0.1:8080`; terminate TLS at a reverse proxy and restrict access to that proxy. PostgreSQL is not published on the host and sits on an internal Docker network. The application has a separate egress network for fetching OIDC JWKS. The Compose `.env` mechanism is a local deployment convenience, not a substitute for a managed secret store in production. URL-encode reserved characters in the PostgreSQL password when it is interpolated into `OPENOPS_DATABASE_URL`.
+
 ## 1. Identity provider
 
 Configure an OIDC provider to issue access tokens for the OpenOps API audience. Tokens must contain:
