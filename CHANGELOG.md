@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.3.0 — AmanahOps integration-ready pilot foundation
+## 0.3.0 — NabadGate integration-ready pilot foundation
 
-- Rebranded the product as AmanahOps to distinguish it from an unrelated established OpenOps FinOps platform; legacy Python module and environment prefix remain for compatibility.
+- Rebranded the product as NabadGate to distinguish it from an unrelated established OpenOps FinOps platform; legacy Python module and environment prefix remain for compatibility.
 - Added signed, operator-allowlisted HTTPS webhook dispatch with tenant allowlists, HMAC-SHA256, DNS public-IP checks, IP pinning, TLS hostname verification, no redirects, and bounded I/O.
 - Moved external I/O outside PostgreSQL transactions and advisory locks.
 - Added stale EXECUTING recovery and guarded retries.

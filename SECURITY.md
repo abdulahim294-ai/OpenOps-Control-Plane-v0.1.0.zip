@@ -1,6 +1,6 @@
 # Security policy
 
-AmanahOps 0.3.0 adds production-oriented security controls, but it is not a security certification and must be configured and independently reviewed before use with privileged systems.
+NabadGate 0.3.0 adds production-oriented security controls, but it is not a security certification and must be configured and independently reviewed before use with privileged systems.
 
 ## Reporting
 
@@ -34,6 +34,6 @@ The local built-in examples are simulations; webhook-dispatch is a real outbound
 
 - Rate limiting, TLS termination, streaming proxy limits, connection/timeouts, and network egress policies must also be configured at the ingress and infrastructure layers.
 - The built-in hash chain detects accidental or partial audit changes, but without an external signed checkpoint an administrator able to rewrite the entire database can recompute it.
-- PostgreSQL advisory locks serialize AmanahOps state transitions, not external systems' side effects.
+- PostgreSQL advisory locks serialize NabadGate state transitions, not external systems' side effects.
 - The browser console uses inline code protected by a restrictive Content Security Policy that permits only same-origin resources, HTTPS API/token connections, and no framing. Continue to treat the console as a security-sensitive UI and review future changes for XSS.
 - No formal penetration test, compliance certification, or production deployment validation is claimed.
