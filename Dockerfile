@@ -12,7 +12,6 @@ WORKDIR /app
 
 COPY pyproject.toml README.md LICENSE ./
 COPY openops ./openops
-COPY console ./console
 
 RUN python -m pip install --no-cache-dir .
 

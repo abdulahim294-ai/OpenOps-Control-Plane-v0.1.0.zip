@@ -7,6 +7,7 @@ from typing import Any, Literal
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
 from fastapi.responses import FileResponse
 from pathlib import Path
+from urllib.parse import urlsplit
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
@@ -222,7 +223,19 @@ def create_app(service=None, verifier=None) -> FastAPI:
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["Cache-Control"] = "no-store"
         response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
-        response.headers["Content-Security-Policy"] = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https:; img-src 'self' data:; form-action 'self' https:; base-uri 'none'; frame-ancestors 'none'"
+        token_url = os.getenv("OPENOPS_OIDC_TOKEN_ENDPOINT", "")
+        token_parts = urlsplit(token_url)
+        token_origin = (
+            f"{token_parts.scheme}://{token_parts.netloc}"
+            if token_parts.scheme == "https" and token_parts.netloc and not token_parts.username and not token_parts.password
+            else ""
+        )
+        connect_sources = "'self'" + (f" {token_origin}" if token_origin else "")
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'none'; script-src 'self' 'unsafe-inline'; "
+            "style-src 'self' 'unsafe-inline'; connect-src " + connect_sources + "; "
+            "img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+        )
         response.headers["X-AmanahOps-Version"] = "0.3.0"
         return response
 
@@ -241,7 +254,7 @@ def create_app(service=None, verifier=None) -> FastAPI:
         ]
         if any(not os.getenv(name) for name in required):
             raise HTTPException(status_code=503, detail="OIDC console configuration is incomplete")
-        console_file = Path(__file__).resolve().parents[2] / "console" / "index.html"
+        console_file = Path(__file__).resolve().parent / "console" / "index.html"
         if not console_file.is_file():
             raise HTTPException(status_code=404, detail="console assets are not installed")
         return FileResponse(console_file, media_type="text/html")

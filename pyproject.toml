@@ -30,3 +30,6 @@ openops = "openops.cli.main:main"
 
 [tool.setuptools.packages.find]
 include = ["openops*"]
+
+[tool.setuptools.package-data]
+"openops.api" = ["console/*.html"]
