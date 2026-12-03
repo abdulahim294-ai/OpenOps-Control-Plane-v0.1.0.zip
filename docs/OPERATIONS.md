@@ -2,20 +2,37 @@
 
 ## Local run
 
-`openops serve` starts on `127.0.0.1:8080` by default. Set `OPENOPS_DB` in your environment and adapt the CLI/API wiring if deploying beyond a local development environment.
+~~~bash
+python -m pip install -e ".[dev]"
+python -m openops.cli.main demo
+python -m openops.cli.main serve
+~~~
 
-## Operational boundaries
+Local mode uses SQLite and is for development, tests, and deterministic demos. It does not provide distributed locks or multi-instance safety.
 
-Use a reverse proxy/TLS, real authentication, authorization, request limits, external secret management, centralized logs, and a durable audit sink before exposing this reference implementation to an untrusted network.
+## Production mode
+
+Set OPENOPS_ENV=production and OPENOPS_DATABASE_URL before starting the CLI/API. Production startup fails if PostgreSQL is not configured. Configure OIDC issuer, audience, and JWKS URL; protected routes fail closed without them.
+
+## Monitoring
+
+Monitor /health/live for process liveness and /health/ready for storage readiness. Monitor authentication and authorization failures, database pool waits, latency, failed executions, pending approvals, and audit verification failures.
+
+Do not expose payloads, bearer tokens, Authorization headers, database URLs, or adapter secrets in logs.
+
+## Backups and audit
+
+Back up PostgreSQL with encryption and point-in-time recovery. Test restoration at a defined cadence. Audit hash chains are tamper-evident, not immutable against a privileged full-database rewrite. Export signed checkpoints to independently administered WORM storage.
+
+## Current limitations
+
+There is no built-in distributed queue, worker autoscaler, external action connector, SSO user-management UI, secrets vault, immutable archive, or compliance certification. These are deployment/extension work, not implemented features.
 
 ## Roadmap
 
-- PostgreSQL repository
-- distributed idempotency/locking
-- RBAC/OIDC
-- OPA policy adapter
-- OpenTelemetry
-- signed execution plans
-- webhook adapters
-- Slack/GitHub/n8n/Temporal adapters
-- tamper-resistant audit sink
+- Schema migrations and rollback tooling.
+- Transactional outbox and distributed worker service.
+- Signed audit checkpoints and WORM export adapters.
+- OpenTelemetry metrics/traces.
+- External policy-as-code integration.
+- Connector SDK with sandboxing, secret scoping, retries, and idempotency contracts.

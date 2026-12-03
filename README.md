@@ -1,97 +1,174 @@
 # OpenOps Control Plane
 
-**Control the actions your automations are allowed to execute.**
+**Policy-first governance for automation and AI execution.**
 
-OpenOps is an open-source reference implementation for putting a deterministic control layer between automation/AI proposals and side effects. It evaluates policy and risk, gates sensitive actions on human approval, persists idempotency, executes through action adapters, and records an audit trail.
+OpenOps sits between an automation proposal and the action that may change a real system. It evaluates policy and risk, requires a verified human approval when needed, protects against duplicate requests, executes through constrained adapters, and records a traceable audit history.
 
-> **Status: 0.1.0 reference implementation.** Local-first, SQLite-backed, single-process. It is not a claim of universal production readiness or tamper-proof auditing.
+> **Version 0.2.0 — production-hardening foundation.** This release adds OIDC/JWT authentication, role-based access control, tenant-aware API access, and PostgreSQL storage with transaction-scoped execution locks. It is not a security certification and is not production-ready until the deployment requirements below are configured and validated in the target environment.
 
-## Architecture
+## Why OpenOps
 
-```text
-AI / Automation Reasoning
+Automation platforms are good at deciding what they want to do. OpenOps is the control layer that decides whether they are allowed to do it.
+
+- **Policy before side effects:** unknown actions are denied; production and sensitive operations can require approval.
+- **Human-in-the-loop:** approval, rejection, cancellation, expiry, and retry are explicit state transitions.
+- **Verified identity:** API requests use OIDC-issued JWTs validated against a configured JWKS endpoint.
+- **Least privilege:** roles are checked independently for read, execute, and approve operations.
+- **Tenant isolation:** API access is constrained to the tenant in the verified identity token.
+- **Duplicate protection:** idempotency keys are scoped to a tenant and protected by database uniqueness.
+- **Distributed coordination:** PostgreSQL transaction-level advisory locks serialize approval and retry transitions across API instances.
+- **Audit evidence:** PostgreSQL audit events use a per-execution SHA-256 hash chain with a verification endpoint.
+- **Safe by default:** built-in actions are deterministic local simulations; no shell execution or live third-party side effects are included.
+
+## Execution model
+
+~~~text
+Automation / AI proposal
           |
-    Action Proposal
           v
-+-----------------------+
-| OpenOps Control Plane |
-+-----------------------+
-   | policy -> risk
-   | approval
-   | idempotency
-   v
-Deterministic Execution
+  OIDC-authenticated API
           |
-    Action Adapter
+          v
+  Tenant + RBAC authorization
           |
-   Audit / Evidence
-```
+          v
+  Input validation -> Policy -> Risk
+          |
+       Approval?
+       /      \
+     yes       no
+      |         |
+Human decision |
+      |         |
+      +----+----+
+           |
+           v
+  Idempotency + transactional state
+           |
+           v
+     Safe action adapter
+           |
+           v
+  Audit event chain + evidence
+~~~
 
-## Quick demo
+## Current capabilities
 
-```bash
+| Area | 0.2.0 |
+|---|---|
+| Deterministic policy and risk evaluation | Implemented |
+| Approval/rejection/cancellation/expiry/retry state machine | Implemented |
+| OIDC/JWT verification with JWKS | Implemented |
+| Role-based API authorization | Implemented |
+| Tenant-aware API reads and actions | Implemented |
+| SQLite local development adapter | Implemented |
+| PostgreSQL storage adapter | Implemented |
+| Transaction-scoped advisory locks for protected transitions | Implemented |
+| Tenant-scoped idempotency | Implemented |
+| PostgreSQL hash-chained audit records | Implemented |
+| Audit-chain verification endpoint | Implemented |
+| Built-in live cloud/CRM/CI/CD integrations | Not included |
+| Distributed worker queue and HA deployment | Deployment-specific extension |
+| Immutable external/WORM audit archive | Deployment-specific extension |
+| Security certification / compliance attestation | Not claimed |
+
+## Quick start: local development
+
+Python 3.10 or later is required.
+
+~~~bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -e .
+python -m pip install -e ".[dev]"
 python -m unittest discover -s tests
 python -m openops.cli.main demo
-```
+~~~
 
-The demo uses only local deterministic actions and no credentials.
+Start the API locally:
 
-## What is implemented
+~~~bash
+export OPENOPS_DB=./openops.db
+python -m openops.cli.main serve
+~~~
 
-| Capability | 0.1.0 |
-|---|---|
-| Deterministic policy evaluation | Yes |
-| Transparent risk assessment | Yes |
-| Human approval/rejection | Yes |
-| Persisted SQLite idempotency | Yes |
-| Dry-run | Yes |
-| Action adapter boundary | Yes |
-| Safe built-in actions | Yes |
-| State machine + illegal transition checks | Yes |
-| Structured audit events | Yes |
-| CLI | Yes |
-| HTTP API | Yes |
-| Webhook signature adapter | Roadmap |
-| RBAC/OIDC | Roadmap |
-| PostgreSQL/distributed workers | Roadmap |
+The HTTP API fails closed for protected routes when OIDC is not configured. The local CLI and deterministic demo remain available for development.
 
-## API example
+## Production configuration
 
-```http
-POST /runs
-Idempotency-Key: deploy-demo-1
-Content-Type: application/json
+Use PostgreSQL and a real OIDC provider. Never expose the local SQLite configuration or disable authentication to make a deployment appear healthy.
 
-{"action":"send-notification","environment":"production","actor":"agent","payload":{"destination":"demo@example.invalid","message":"review me"}}
-```
+Required environment:
 
-A production request is returned in `AWAITING_APPROVAL`; approval is a separate operation.
+~~~bash
+OPENOPS_ENV=production
+OPENOPS_DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST:5432/openops
+OPENOPS_OIDC_ISSUER=https://identity.example.com/
+OPENOPS_OIDC_AUDIENCE=openops-api
+OPENOPS_OIDC_JWKS_URL=https://identity.example.com/.well-known/jwks.json
+OPENOPS_ALLOWED_HOSTS=ops.example.com
+OPENOPS_CORS_ORIGINS=https://console.example.com
+OPENOPS_OIDC_ROLES_CLAIM=roles
+OPENOPS_OIDC_TENANT_CLAIM=tenant_id
+OPENOPS_MAX_BODY_BYTES=1048576
+~~~
 
-## Audit example
+See Deployment and Operations documentation for database setup, TLS, secrets, backups, migration, monitoring, and rollout requirements.
 
-```json
-{"event":"APPROVED","actor":"operator","metadata":{"approver":"operator"}}
-```
+### Roles
 
-## Security model
+The token must contain a sub, tenant_id, and roles claim. Supported roles:
 
-Authentication, authorization, policy, and execution are deliberately separate concepts. The reference server uses an actor header as a simple local identity input; it is **not** an authentication system. See `SECURITY.md` and `THREAT-MODEL.md`.
+- **viewer:** read executions and audit records.
+- **operator:** create/dry-run executions, cancel, and retry.
+- **approver:** approve or reject pending executions.
+- **admin:** administrative override for the API's role checks.
 
-## Limitations
+A role name is not a substitute for organization policy. Configure the identity provider so that roles and tenant claims are issued only after trusted authentication and group/organization membership checks.
 
-SQLite and this single-process server do not provide distributed locking, immutable audit storage, high availability, or a production identity system. External side effects are intentionally limited to safe local simulations. Exactly-once execution of arbitrary external systems cannot be guaranteed by this control plane alone; adapters must cooperate with idempotency semantics.
+### API
 
-## Research
+| Method | Endpoint | Required role |
+|---|---|---|
+| GET | /health | Public |
+| GET | /health/live | Public |
+| GET | /health/ready | Public |
+| GET | /runs | viewer / operator / approver |
+| POST | /runs | operator |
+| POST | /dry-runs | operator |
+| GET | /runs/{id} | viewer / operator / approver |
+| GET | /runs/{id}/audit | viewer / operator / approver |
+| GET | /runs/{id}/audit/verify | viewer / operator / approver |
+| POST | /runs/{id}/approve | approver |
+| POST | /runs/{id}/reject | approver |
+| POST | /runs/{id}/cancel | operator / approver |
+| POST | /runs/{id}/retry | operator |
 
-See `docs/RESEARCH.md`, `docs/ECOSYSTEM.md`, and `docs/VIDEO_RESOURCES.md`.
+Mutation requests require an Authorization Bearer token and a unique Idempotency-Key header of 8–200 characters.
 
-## Roadmap
+## Security boundaries
 
-See `docs/DECISIONS.md` and the roadmap section in `docs/OPERATIONS.md`.
+OpenOps is a control plane, not a magic guarantee that all downstream systems are safe. Adapter authors must implement their own least-privilege credentials, bounded timeouts, idempotent downstream operations, input validation, and safe compensation semantics.
 
-## Contributing
+PostgreSQL advisory locks coordinate state-changing service operations across instances. They do not make arbitrary external side effects exactly-once. A worker crash between a downstream side effect and a database commit still requires a downstream idempotency key or reconciliation process.
 
-See `CONTRIBUTING.md`.
+A hash chain detects changes to the stored audit sequence when verified against a trusted checkpoint. A database administrator who can rewrite all rows can also recompute an unanchored chain. For stronger evidence, export signed checkpoints to a separately administered immutable/WORM system.
+
+The API enforces the declared Content-Length limit. The reverse proxy or ingress must also enforce a streaming body-size limit, request rate limits, TLS, and connection/time limits.
+
+## Licensing
+
+OpenOps 0.2.0 is distributed under the **PolyForm Noncommercial License 1.0.0**. Commercial use, hosted commercial use, resale, or embedding in a revenue-generating product requires separate written permission from the rights holder.
+
+**Commercial licensing enquiries:** abdulahim294@gmail.com
+
+The 0.1.0 archive was previously published under Apache-2.0. See NOTICE-LICENSING.md for the forward-looking license transition. The license is a legal use restriction; source code cannot reliably determine a user's commercial intent or prevent every unauthorized use.
+
+## Contributing and security
+
+- Contributing guide
+- Security policy
+- Threat model
+- Architecture
+- API reference
+
+Please do not disclose security vulnerabilities in public issues. Contact the maintainer at **abdulahim294@gmail.com**.
