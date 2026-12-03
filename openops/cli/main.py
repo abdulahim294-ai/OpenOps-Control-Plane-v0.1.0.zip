@@ -16,9 +16,9 @@ def _store():
 
 
 def main():
-    parser = argparse.ArgumentParser(prog="openops")
+    parser = argparse.ArgumentParser(prog="amanahops")
     sub = parser.add_subparsers(dest="cmd", required=True)
-    for command in ["list", "status", "audit", "approve", "reject", "replay"]:
+    for command in ["list", "status", "audit", "approve", "reject", "replay", "retry", "recover"]:
         sub.add_parser(command).add_argument("id", nargs="?")
     run = sub.add_parser("run")
     run.add_argument("action")
@@ -53,6 +53,12 @@ def main():
         return
     if args.cmd == "reject":
         print(json.dumps(service.reject(args.id, "cli"), indent=2))
+        return
+    if args.cmd == "retry":
+        print(json.dumps(service.retry(args.id, "cli"), indent=2))
+        return
+    if args.cmd == "recover":
+        print(json.dumps(service.recover_stale(args.id, "cli"), indent=2))
         return
     if args.cmd in {"run", "dry-run"}:
         request = ActionRequest(
