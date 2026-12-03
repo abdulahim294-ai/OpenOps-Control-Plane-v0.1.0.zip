@@ -1,6 +1,7 @@
-"""Authenticated HTTP API for OpenOps Control Plane."""
+"""Authenticated API for AmanahOps, the governed automation execution gateway."""
 import hashlib
 import os
+import uuid
 from typing import Any, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
@@ -8,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
+from starlette.responses import JSONResponse
 
 from openops.domain import ActionRequest
 from openops.security.auth import (
@@ -17,11 +19,82 @@ from openops.security.auth import (
     Principal,
     authorize,
 )
+from openops.security.redaction import redact
 from openops.service import OpenOps
 from openops.storage.sqlite import Store
 
 
 bearer = HTTPBearer(auto_error=False)
+
+
+class RequestBodyTooLarge(Exception):
+    pass
+
+
+class RequestBodyLimitMiddleware:
+    """Enforce a streaming request-body limit, including chunked requests."""
+
+    def __init__(self, app, max_bytes=1_048_576):
+        self.app = app
+        if isinstance(max_bytes, bool) or max_bytes < 1024:
+            raise ValueError("request body limit must be at least 1024 bytes")
+        self.max_bytes = int(max_bytes)
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        declared = None
+        for name, value in scope.get("headers", []):
+            if name.lower() == b"content-length":
+                try:
+                    declared = int(value.decode("ascii"))
+                except (ValueError, UnicodeDecodeError):
+                    response = JSONResponse(
+                        status_code=400,
+                        content={"error": {"code": "INVALID_CONTENT_LENGTH", "message": "invalid content length"}},
+                    )
+                    await response(scope, receive, send)
+                    return
+                break
+
+        if declared is not None and declared > self.max_bytes:
+            response = JSONResponse(
+                status_code=413,
+                content={"error": {"code": "PAYLOAD_TOO_LARGE", "message": "request body too large"}},
+            )
+            await response(scope, receive, send)
+            return
+
+        total = 0
+        response_started = False
+
+        async def limited_receive():
+            nonlocal total
+            message = await receive()
+            if message["type"] == "http.request":
+                total += len(message.get("body", b""))
+                if total > self.max_bytes:
+                    raise RequestBodyTooLarge()
+            return message
+
+        async def tracked_send(message):
+            nonlocal response_started
+            if message["type"] == "http.response.start":
+                response_started = True
+            await send(message)
+
+        try:
+            await self.app(scope, limited_receive, tracked_send)
+        except RequestBodyTooLarge:
+            if response_started:
+                return
+            response = JSONResponse(
+                status_code=413,
+                content={"error": {"code": "PAYLOAD_TOO_LARGE", "message": "request body too large"}},
+            )
+            await response(scope, receive, send)
 
 
 class RunInput(BaseModel):
@@ -108,8 +181,8 @@ def _scoped_idempotency_key(tenant_id: str, supplied: str) -> str:
 def create_app(service=None, verifier=None) -> FastAPI:
     service = service or OpenOps(_build_store())
     app = FastAPI(
-        title="OpenOps Control Plane",
-        version="0.2.0",
+        title="AmanahOps Control Plane",
+        version="0.3.0",
         docs_url="/docs" if os.getenv("OPENOPS_ENABLE_DOCS", "false").lower() == "true" else None,
         redoc_url=None,
         openapi_url="/openapi.json" if os.getenv("OPENOPS_ENABLE_DOCS", "false").lower() == "true" else None,
@@ -140,20 +213,7 @@ def create_app(service=None, verifier=None) -> FastAPI:
         )
 
     @app.middleware("http")
-    async def security_headers_and_limits(request: Request, call_next):
-        declared = request.headers.get("content-length")
-        if declared:
-            try:
-                if int(declared) > int(os.getenv("OPENOPS_MAX_BODY_BYTES", "1048576")):
-                    return __import__("starlette.responses", fromlist=["JSONResponse"]).JSONResponse(
-                        status_code=413,
-                        content={"error": {"code": "PAYLOAD_TOO_LARGE", "message": "request body too large"}},
-                    )
-            except ValueError:
-                return __import__("starlette.responses", fromlist=["JSONResponse"]).JSONResponse(
-                    status_code=400,
-                    content={"error": {"code": "INVALID_CONTENT_LENGTH", "message": "invalid content length"}},
-                )
+    async def security_headers(request: Request, call_next):
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
@@ -161,8 +221,13 @@ def create_app(service=None, verifier=None) -> FastAPI:
         response.headers["Cache-Control"] = "no-store"
         response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
         response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
-        response.headers["X-OpenOps-Version"] = "0.2.0"
+        response.headers["X-AmanahOps-Version"] = "0.3.0"
         return response
+
+    app.add_middleware(
+        RequestBodyLimitMiddleware,
+        max_bytes=int(os.getenv("OPENOPS_MAX_BODY_BYTES", "1048576")),
+    )
 
     @app.get("/health/live", include_in_schema=False)
     def liveness():
@@ -178,11 +243,11 @@ def create_app(service=None, verifier=None) -> FastAPI:
 
     @app.get("/health")
     def public_health():
-        return {"status": "ok", "service": "openops-control-plane"}
+        return {"status": "ok", "service": "amanahops-control-plane"}
 
     @app.get("/runs")
     def list_runs(principal: Principal = Depends(require_roles("viewer", "operator", "approver"))):
-        return service.store.list(principal.tenant_id)
+        return redact(service.store.list(principal.tenant_id))
 
     @app.post("/runs", status_code=201)
     def create_run(
@@ -201,12 +266,15 @@ def create_app(service=None, verifier=None) -> FastAPI:
             source_event_id=body.source_event_id,
             automation=body.automation,
             parent_execution_id=body.parent_execution_id,
-            correlation_id=body.correlation_id or __import__("uuid").uuid4().hex,
+            correlation_id=body.correlation_id or uuid.uuid4().hex,
             idempotency_key=_scoped_idempotency_key(principal.tenant_id, idempotency_key),
             tenant_id=principal.tenant_id,
         )
-        execution, replay = service.create(request)
-        return execution
+        try:
+            execution, _ = service.create(request)
+            return redact(execution)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
 
     @app.post("/dry-runs", status_code=201)
     def dry_run(
@@ -222,12 +290,15 @@ def create_app(service=None, verifier=None) -> FastAPI:
             actor=principal.subject,
             environment=body.environment,
             source=body.source,
-            correlation_id=body.correlation_id or __import__("uuid").uuid4().hex,
+            correlation_id=body.correlation_id or uuid.uuid4().hex,
             idempotency_key=_scoped_idempotency_key(principal.tenant_id, idempotency_key),
             tenant_id=principal.tenant_id,
         )
-        execution, _ = service.create(request, dry=True)
-        return execution
+        try:
+            execution, _ = service.create(request, dry=True)
+            return redact(execution)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
 
     @app.get("/runs/{execution_id}")
     def get_run(
@@ -237,7 +308,7 @@ def create_app(service=None, verifier=None) -> FastAPI:
         execution = service.store.get(execution_id, principal.tenant_id)
         if not execution:
             raise HTTPException(status_code=404, detail="execution not found")
-        return execution
+        return redact(execution)
 
     @app.get("/runs/{execution_id}/audit")
     def get_audit(
@@ -247,7 +318,7 @@ def create_app(service=None, verifier=None) -> FastAPI:
         execution = service.store.get(execution_id, principal.tenant_id)
         if not execution:
             raise HTTPException(status_code=404, detail="execution not found")
-        return service.store.audits(execution_id, principal.tenant_id)
+        return redact(service.store.audits(execution_id, principal.tenant_id))
 
     @app.post("/runs/{execution_id}/approve")
     def approve(
@@ -255,7 +326,7 @@ def create_app(service=None, verifier=None) -> FastAPI:
         principal: Principal = Depends(require_roles("approver")),
     ):
         try:
-            return service.approve(execution_id, principal.subject, principal.tenant_id)
+            return redact(service.approve(execution_id, principal.subject, principal.tenant_id))
         except KeyError:
             raise HTTPException(status_code=404, detail="execution not found")
         except ValueError as exc:
@@ -268,7 +339,7 @@ def create_app(service=None, verifier=None) -> FastAPI:
         principal: Principal = Depends(require_roles("approver")),
     ):
         try:
-            return service.reject(execution_id, principal.subject, body.reason, principal.tenant_id)
+            return redact(service.reject(execution_id, principal.subject, body.reason, principal.tenant_id))
         except KeyError:
             raise HTTPException(status_code=404, detail="execution not found")
         except ValueError as exc:
@@ -280,7 +351,7 @@ def create_app(service=None, verifier=None) -> FastAPI:
         principal: Principal = Depends(require_roles("operator", "approver")),
     ):
         try:
-            return service.cancel(execution_id, principal.subject, principal.tenant_id)
+            return redact(service.cancel(execution_id, principal.subject, principal.tenant_id))
         except KeyError:
             raise HTTPException(status_code=404, detail="execution not found")
         except ValueError as exc:
@@ -292,7 +363,19 @@ def create_app(service=None, verifier=None) -> FastAPI:
         principal: Principal = Depends(require_roles("operator")),
     ):
         try:
-            return service.retry(execution_id, principal.subject, principal.tenant_id)
+            return redact(service.retry(execution_id, principal.subject, principal.tenant_id))
+        except KeyError:
+            raise HTTPException(status_code=404, detail="execution not found")
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc))
+
+    @app.post("/runs/{execution_id}/recover")
+    def recover(
+        execution_id: str,
+        principal: Principal = Depends(require_roles("operator")),
+    ):
+        try:
+            return redact(service.recover_stale(execution_id, principal.subject, principal.tenant_id))
         except KeyError:
             raise HTTPException(status_code=404, detail="execution not found")
         except ValueError as exc:
