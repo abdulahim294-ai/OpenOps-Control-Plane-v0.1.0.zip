@@ -1,8 +1,8 @@
-# AmanahOps — sales one-pager
+# NabadGate — sales one-pager
 
 ## What it is
 
-AmanahOps is a self-hosted control point for automations and AI agents. Before a workflow can trigger a sensitive downstream action, AmanahOps applies policy and risk checks, routes the request for separate human approval when required, and sends the approved payload to a fixed, HMAC-signed HTTPS webhook.
+NabadGate is a self-hosted control point for automations and AI agents. Before a workflow can trigger a sensitive downstream action, NabadGate applies policy and risk checks, routes the request for separate human approval when required, and sends the approved payload to a fixed, HMAC-signed HTTPS webhook.
 
 It complements workflow engines such as n8n and Make. It does not replace them.
 
@@ -28,7 +28,7 @@ Do not start with payments, refunds, medical decisions, identity verification, o
 
 ## Current boundaries
 
-A lightweight OIDC PKCE operations console is included, but there is no full tenant/user administration or billing console, native n8n node, automatic worker queue, full connector catalog, formal security certification, or SOC 2/ISO report. The first engagement should be a scoped pilot, not a claim that AmanahOps is a finished enterprise suite.
+A lightweight OIDC PKCE operations console is included, but there is no full tenant/user administration or billing console, native n8n node, automatic worker queue, full connector catalog, formal security certification, or SOC 2/ISO report. The first engagement should be a scoped pilot, not a claim that NabadGate is a finished enterprise suite.
 
 ## Proposed first paid pilot
 
@@ -44,13 +44,13 @@ These are proposed founder prices, not validated willingness-to-pay or a third-p
 
 ## First outreach prospects
 
-1. **Silicon Software & ICT Solutions — best direct technical pilot prospect.** It publicly offers ERP/CRM, systems integration, APIs, payments and data synchronization, cloud, and enterprise software. That makes AmanahOps a plausible control layer for its client automation projects. Contact: info@siliconsom.com, +252 68 554424. Website: https://siliconsom.com/contact/
+1. **Silicon Software & ICT Solutions — best direct technical pilot prospect.** It publicly offers ERP/CRM, systems integration, APIs, payments and data synchronization, cloud, and enterprise software. That makes NabadGate a plausible control layer for its client automation projects. Contact: info@siliconsom.com, +252 68 554424. Website: https://siliconsom.com/contact/
 2. **Sahal Systems — best channel-introduction prospect.** Its public site explicitly offers partnership brokering and connects outside partners with governments and companies. This makes it a potentially useful route to customers rather than a confirmed software buyer. Contact: info@sahalsys.com, +252 61 3743160. Website: https://sahalsys.com/contact/
 3. **GKXTECH — strong integration and security prospect.** It lists software development, system integration, workflow automation, cybersecurity, cloud, and managed support. Contact: +252 61 565 066; its website lists a contact form and KM4 office. Website: https://www.gkxtech.com/
 4. **SAHAL ICT Solutions — separate company from Sahal Systems.** It sells ERP, school systems, POS, healthcare and HR platforms, plus cloud and cybersecurity services. A governance layer could complement such products, but it may also prefer to build internally. Contact: info@sahalict.com, +252 61 499 3901 / 3903. Website: https://sahalict.com/contact/
 5. **Tabaarak ICT Solutions — possible software/security channel.** Contact: info@tabaarakict.com, +252 61 591 4848. Website: https://tabaarakict.com/
 6. **Somnova — possible software development and IT consulting partner.** Contact: info@somnova.so, +252 77 2243887. Website: https://www.somnova.so/contact
 
-These are researched prospects, not confirmed buyers. No public statement was found that any of them is currently seeking to buy AmanahOps or has agreed to a meeting. Prioritize SiliconSom for a paid technical pilot and Sahal Systems for a partner introduction.
+These are researched prospects, not confirmed buyers. No public statement was found that any of them is currently seeking to buy NabadGate or has agreed to a meeting. Prioritize SiliconSom for a paid technical pilot and Sahal Systems for a partner introduction.
 
 Commercial pilot and licensing enquiries: abdulahim294@gmail.com

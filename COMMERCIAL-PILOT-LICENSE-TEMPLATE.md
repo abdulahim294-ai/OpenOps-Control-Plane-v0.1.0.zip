@@ -10,11 +10,11 @@ Licensee: [Customer's full legal name and address]
 
 Effective date: [Date]
 
-Product: AmanahOps Control Plane, version [version/commit]
+Product: NabadGate Control Plane, version [version/commit]
 
 ## Limited pilot permission
 
-Subject to payment and the terms below, the Licensor grants the Licensee a limited, non-exclusive, non-transferable, non-sublicensable permission to install and evaluate the specified AmanahOps version solely for the pilot described in the attached statement of work.
+Subject to payment and the terms below, the Licensor grants the Licensee a limited, non-exclusive, non-transferable, non-sublicensable permission to install and evaluate the specified NabadGate version solely for the pilot described in the attached statement of work.
 
 This permission is limited to:
 - One named Licensee legal entity.
@@ -47,7 +47,7 @@ The customer supplies and controls its OIDC tenant, PostgreSQL environment, TLS 
 
 ## Intellectual property
 
-The Licensor retains ownership of AmanahOps and its pre-existing intellectual property. The Licensee retains ownership of its data, workflows, configuration, and materials it supplies. No source-code ownership, assignment, exclusivity, or rights to derivative commercial distribution are transferred by this pilot license.
+The Licensor retains ownership of NabadGate and its pre-existing intellectual property. The Licensee retains ownership of its data, workflows, configuration, and materials it supplies. No source-code ownership, assignment, exclusivity, or rights to derivative commercial distribution are transferred by this pilot license.
 
 Third-party components remain governed by their respective licenses and notices.
 

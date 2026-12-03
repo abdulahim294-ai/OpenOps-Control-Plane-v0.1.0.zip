@@ -1,17 +1,17 @@
-# AmanahOps initial paid pilot — scope and pricing
+# NabadGate initial paid pilot — scope and pricing
 
 This is a proposed offer for negotiation, not a signed contract, confirmed purchase, or promise of a customer outcome.
 
 ## Objective
 
-Validate one approval-gated business automation in a customer's non-production environment and determine whether AmanahOps should be adopted for additional workflows.
+Validate one approval-gated business automation in a customer's non-production environment and determine whether NabadGate should be adopted for additional workflows.
 
 ## Included scope
 
-1. One isolated AmanahOps deployment using the customer's PostgreSQL and OIDC settings.
+1. One isolated NabadGate deployment using the customer's PostgreSQL and OIDC settings.
 2. One tenant and one operator/approver role mapping.
 3. One fixed, signed HTTPS webhook connector.
-4. One workflow request path from the customer's automation platform to AmanahOps.
+4. One workflow request path from the customer's automation platform to NabadGate.
 5. The included browser console configured for the customer's OIDC public client, with operator and approver sign-in.
 6. One approval-required scenario and two negative tests (self-approval denial and invalid connector/tenant rejection).
 7. Audit record export and hash-chain verification demonstration.
@@ -39,7 +39,7 @@ Recommended payment terms:
 - 50% after the agreed acceptance checklist is demonstrated.
 - No production credentials or production write access before acceptance and explicit written authorization.
 
-These are proposed founder pricing decisions, not validated willingness-to-pay. A published October 2026 index reported a USD 4,000 median one-off project starting price across 65 agencies, while its workflow-automation category reported a USD 2,500 median across 30 agencies. Those are broad agency project entry prices, not a directly comparable one-connector pilot, and they do not validate AmanahOps demand or valuation. The proposed USD 950 is deliberately a discounted first-customer pilot because the product has no production references yet.
+These are proposed founder pricing decisions, not validated willingness-to-pay. A published October 2026 index reported a USD 4,000 median one-off project starting price across 65 agencies, while its workflow-automation category reported a USD 2,500 median across 30 agencies. Those are broad agency project entry prices, not a directly comparable one-connector pilot, and they do not validate NabadGate demand or valuation. The proposed USD 950 is deliberately a discounted first-customer pilot because the product has no production references yet.
 
 ## Acceptance checklist
 
@@ -47,7 +47,7 @@ These are proposed founder pricing decisions, not validated willingness-to-pay. 
 - A request requiring approval enters AWAITING_APPROVAL.
 - The request owner cannot approve the same execution.
 - An authorized approver can approve the pending execution.
-- AmanahOps sends a signed webhook only to the configured target.
+- NabadGate sends a signed webhook only to the configured target.
 - Receiver verifies HMAC and rejects stale or invalid signatures.
 - Receiver durably deduplicates the stable Idempotency-Key before applying side effects.
 - Audit-chain verification passes in PostgreSQL.

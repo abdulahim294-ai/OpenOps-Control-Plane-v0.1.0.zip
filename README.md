@@ -1,10 +1,10 @@
-# AmanahOps Control Plane
+# NabadGate Control Plane
 
 **A governed execution gateway for AI agents and business automation.**
 
-AmanahOps sits between an AI agent or automation workflow and an operation that can change a business system. It evaluates policy and risk, requires separate human approval when needed, and dispatches approved requests to operator-configured HTTPS connectors.
+NabadGate sits between an AI agent or automation workflow and an operation that can change a business system. It evaluates policy and risk, requires separate human approval when needed, and dispatches approved requests to operator-configured HTTPS connectors.
 
-AmanahOps complements workflow engines such as n8n and Make. It does not replace them. Its value is the independent control point: identity, tenant isolation, risk gates, approvals, signed delivery, idempotency, and audit evidence.
+NabadGate complements workflow engines such as n8n and Make. It does not replace them. Its value is the independent control point: identity, tenant isolation, risk gates, approvals, signed delivery, idempotency, and audit evidence.
 
 > Version 0.3.0 — integration-ready pilot foundation. OIDC/JWT, RBAC, tenant isolation, PostgreSQL, risk gates, separation of duties, signed outbound webhooks, secret redaction, stale-execution recovery, Docker deployment, and CI are implemented and tested. This is not a security certification or a claim of completed enterprise deployment.
 
@@ -12,13 +12,13 @@ AmanahOps complements workflow engines such as n8n and Make. It does not replace
 
 An automation can be useful and still be unsafe. A workflow might close a customer ticket, send a sensitive notification, modify a CRM record, or trigger a deployment without a consistent approval trail.
 
-AmanahOps adds a policy checkpoint before that side effect:
+NabadGate adds a policy checkpoint before that side effect:
 
 ~~~text
 AI agent / n8n / Make / internal application
                     |
                     v
-             AmanahOps API
+             NabadGate API
                     |
        OIDC identity + tenant + RBAC
                     |
@@ -84,7 +84,7 @@ python -m unittest discover -s tests -v
 python -m openops.cli.main demo
 ~~~
 
-The installed command is amanahops. The legacy openops command remains as a compatibility alias.
+The installed command is nabadgate. The legacy openops command remains as a compatibility alias.
 
 ## Container deployment
 
@@ -102,15 +102,15 @@ The API is bound to 127.0.0.1:8080 by default. Put a TLS reverse proxy in front 
 
 ## Operations console
 
-AmanahOps includes a lightweight browser console at /console for operators and approvers. It uses the OIDC Authorization Code flow with PKCE and a public SPA client; no client secret is placed in the browser. The access token remains in page memory only. The tab-scoped session storage is used only for the one-time PKCE verifier and OAuth state. Reloading the page requires signing in again.
+NabadGate includes a lightweight browser console at /console for operators and approvers. It uses the OIDC Authorization Code flow with PKCE and a public SPA client; no client secret is placed in the browser. The access token remains in page memory only. The tab-scoped session storage is used only for the one-time PKCE verifier and OAuth state. Reloading the page requires signing in again.
 
-Configure the authorization endpoint, token endpoint, public client ID, and exact redirect URI in the identity provider. Register the same redirect URI in the provider and set the allowed web origin so the browser can call the token endpoint. The identity provider must issue an access token for the AmanahOps API audience with tenant_id and roles claims. Do not use a confidential web-app client or put a client secret in the browser.
+Configure the authorization endpoint, token endpoint, public client ID, and exact redirect URI in the identity provider. Register the same redirect URI in the provider and set the allowed web origin so the browser can call the token endpoint. The identity provider must issue an access token for the NabadGate API audience with tenant_id and roles claims. Do not use a confidential web-app client or put a client secret in the browser.
 
 ~~~text
 OPENOPS_OIDC_AUTHORIZATION_ENDPOINT=https://identity.example.com/authorize
 OPENOPS_OIDC_TOKEN_ENDPOINT=https://identity.example.com/oauth/token
 OPENOPS_OIDC_CLIENT_ID=YOUR_PUBLIC_SPA_CLIENT_ID
-OPENOPS_OIDC_REDIRECT_URI=https://amanahops.example.com/console
+OPENOPS_OIDC_REDIRECT_URI=https://nabadgate.example.com/console
 OPENOPS_OIDC_SCOPE=openid profile email
 ~~~
 
@@ -134,8 +134,8 @@ Configure each connector on the server, not in the automation payload. Example O
 ~~~json
 {
   "n8n-main": {
-    "url": "https://automation.example.com/webhook/amanahops-approved",
-    "secret_env": "AMANAHOPS_N8N_WEBHOOK_SECRET",
+    "url": "https://automation.example.com/webhook/nabadgate-approved",
+    "secret_env": "NABADGATE_N8N_WEBHOOK_SECRET",
     "allowed_tenants": ["tenant-demo"],
     "timeout_seconds": 8
   }
@@ -185,7 +185,7 @@ Protected routes require an OIDC bearer token. Mutating run creation requires an
 
 External network I/O is not performed while holding a PostgreSQL transaction or advisory lock. The execution record is marked EXECUTING before dispatch. If the process dies during a delivery, the record can remain in that state. After the configured stale threshold (default 90 seconds), an operator can call the recover endpoint, then retry.
 
-A retry may repeat the outbound request. Therefore the receiving connector must persist and deduplicate Idempotency-Key before doing any side effect. AmanahOps does not claim exactly-once execution across an arbitrary external system, and this release does not include an automatic worker or reconciler.
+A retry may repeat the outbound request. Therefore the receiving connector must persist and deduplicate Idempotency-Key before doing any side effect. NabadGate does not claim exactly-once execution across an arbitrary external system, and this release does not include an automatic worker or reconciler.
 
 ## Security and operational boundaries
 
@@ -201,7 +201,7 @@ The repository's public source is under PolyForm Noncommercial License 1.0.0. Co
 
 Commercial pilot and licensing enquiries: abdulahim294@gmail.com
 
-AmanahOps is a working product name. Trademark and domain clearance have not been completed. The GitHub repository retains its historical OpenOps slug during this evaluation; the product branding is being separated to avoid confusion with the unrelated OpenOps FinOps platform.
+NabadGate is a working product name. Trademark and domain clearance have not been completed. The GitHub repository retains its historical OpenOps slug during this evaluation; the product branding is being separated to avoid confusion with the unrelated OpenOps FinOps platform.
 
 ## Documentation
 
