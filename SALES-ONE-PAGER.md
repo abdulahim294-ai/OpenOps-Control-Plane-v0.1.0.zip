@@ -46,7 +46,7 @@ These are proposed founder prices, not validated willingness-to-pay or a third-p
 
 1. **Silicon Software & ICT Solutions — best direct technical pilot prospect.** It publicly offers ERP/CRM, systems integration, APIs, payments and data synchronization, cloud, and enterprise software. That makes NabadGate a plausible control layer for its client automation projects. Contact: info@siliconsom.com, +252 68 554424. Website: https://siliconsom.com/contact/
 2. **Sahal Systems — best channel-introduction prospect.** Its public site explicitly offers partnership brokering and connects outside partners with governments and companies. This makes it a potentially useful route to customers rather than a confirmed software buyer. Contact: info@sahalsys.com, +252 61 3743160. Website: https://sahalsys.com/contact/
-3. **GKXTECH — strong integration and security prospect.** It lists software development, system integration, workflow automation, cybersecurity, cloud, and managed support. Contact: +252 61 565 066; its website lists a contact form and KM4 office. Website: https://www.gkxtech.com/
+3. **GKXTECH — strong integration and security prospect.** Its public catalogue emphasizes ICT integration, cybersecurity, cloud and support; its public services also describe workflow automation and software development. The business listing gives +252 61 565 0616 and KM4, Mogadishu. Website: https://www.gkxtech.com/
 4. **SAHAL ICT Solutions — separate company from Sahal Systems.** It sells ERP, school systems, POS, healthcare and HR platforms, plus cloud and cybersecurity services. A governance layer could complement such products, but it may also prefer to build internally. Contact: info@sahalict.com, +252 61 499 3901 / 3903. Website: https://sahalict.com/contact/
 5. **Tabaarak ICT Solutions — possible software/security channel.** Contact: info@tabaarakict.com, +252 61 591 4848. Website: https://tabaarakict.com/
 6. **Somnova — possible software development and IT consulting partner.** Contact: info@somnova.so, +252 77 2243887. Website: https://www.somnova.so/contact
@@ -54,3 +54,5 @@ These are proposed founder prices, not validated willingness-to-pay or a third-p
 These are researched prospects, not confirmed buyers. No public statement was found that any of them is currently seeking to buy NabadGate or has agreed to a meeting. Prioritize SiliconSom for a paid technical pilot and Sahal Systems for a partner introduction.
 
 Commercial pilot and licensing enquiries: abdulahim294@gmail.com
+
+**Brand note:** NabadGate is a working product name only. A quick web search did not reveal an obvious exact software-name match, but this is not trademark, company-register, or domain clearance. The historical GitHub repository slug still contains OpenOps; the internal Python package path and OPENOPS_ environment variables also remain for compatibility with the 0.1.0 code.

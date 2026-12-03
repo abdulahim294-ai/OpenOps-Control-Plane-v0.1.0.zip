@@ -39,7 +39,7 @@ Recommended payment terms:
 - 50% after the agreed acceptance checklist is demonstrated.
 - No production credentials or production write access before acceptance and explicit written authorization.
 
-These are proposed founder pricing decisions, not validated willingness-to-pay. A published October 2026 index reported a USD 4,000 median one-off project starting price across 65 agencies, while its workflow-automation category reported a USD 2,500 median across 30 agencies. Those are broad agency project entry prices, not a directly comparable one-connector pilot, and they do not validate NabadGate demand or valuation. The proposed USD 950 is deliberately a discounted first-customer pilot because the product has no production references yet.
+These are proposed founder pricing decisions, not validated willingness-to-pay. A November 2026 market report tracked 985 AI automation agencies; 109 published USD starting prices, with a USD 2,500 median and a USD 1,000–5,000 middle range. Its n8n-focused subset reported a USD 2,000 median among 44 priced agencies. These are broad agency service starting prices, not a directly comparable one-connector pilot, and they do not validate NabadGate demand or valuation. The proposed USD 950 is deliberately a discounted first-customer pilot because the product has no production references yet.
 
 ## Acceptance checklist
 

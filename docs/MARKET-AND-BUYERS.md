@@ -6,10 +6,10 @@ This file separates public evidence from sales assumptions. It does not claim th
 
 ## The problem category exists
 
-An October 2026 public pricing index sampled 966 AI automation agencies, of which 149 published prices. Among the published figures, the one-off project starting-price median was USD 4,000 (65 agencies); its workflow-automation category median was USD 2,500 (30 agencies). These are agency service prices, not software-license valuations and not direct evidence of demand for NabadGate.
+An updated November 2026 report tracked 985 AI automation agencies in 59 countries. Of these, 109 published USD starting prices: the median was USD 2,500, with a USD 1,000–5,000 middle range. Its n8n-focused subset reported a USD 2,000 median among 44 priced agencies. These are agency service starting prices, not software-license valuations or direct evidence of demand for NabadGate.
 
-Source: Cofounderbase, AI agency prices, October 2026:
-https://www.cofounderbase.com/ai-agency-prices/
+Source: Cofounderbase, State of AI automation agencies — November 2026:
+https://www.cofounderbase.com/reports/2026-11/
 
 ## Best first prospects in Mogadishu
 
