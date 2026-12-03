@@ -43,6 +43,8 @@ class FakeConnection:
 
 class WebhookTests(unittest.TestCase):
     def setUp(self):
+        FakeConnection.last_request = None
+        FakeConnection.last_instance = None
         self.env = {
             "OPENOPS_WEBHOOK_CONNECTORS_JSON": json.dumps({
                 "n8n-main": {
@@ -94,7 +96,10 @@ class WebhookTests(unittest.TestCase):
 
     def test_private_dns_address_is_rejected(self):
         with patch.dict(os.environ, self.env, clear=False):
-            with patch("openops.actions.webhook._resolve_public_ip", return_value="127.0.0.1"):
+            with patch(
+                "openops.actions.webhook.socket.getaddrinfo",
+                return_value=[(2, 1, 6, "", ("127.0.0.1", 443))],
+            ):
                 with patch("openops.actions.webhook._PinnedHTTPSConnection", FakeConnection):
                     action = WebhookDispatch()
                     with self.assertRaises(RuntimeError):
