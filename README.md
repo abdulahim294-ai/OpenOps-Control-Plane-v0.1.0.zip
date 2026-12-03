@@ -113,6 +113,8 @@ OPENOPS_OIDC_REDIRECT_URI=https://amanahops.example.com/console
 OPENOPS_OIDC_SCOPE=openid profile email
 ~~~
 
+See docs/CONSOLE.md for OIDC client registration and console operation.
+
 ## Identity and roles
 
 The OIDC access token must contain iss, aud, sub, exp, iat, tenant_id, and roles. Supported roles:

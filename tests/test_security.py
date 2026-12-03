@@ -1,5 +1,7 @@
+import os
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
@@ -38,8 +40,37 @@ class SecurityTests(unittest.TestCase):
 
     def test_security_headers_keep_console_script_policy(self):
         response = self.client.get("/health")
-        self.assertIn("script-src 'self' 'unsafe-inline'", response.headers["content-security-policy"])
-        self.assertIn("frame-ancestors 'none'", response.headers["content-security-policy"])
+        policy = response.headers["content-security-policy"]
+        self.assertIn("script-src 'self'", policy)
+        self.assertIn("style-src 'self'", policy)
+        self.assertNotIn("unsafe-inline", policy)
+        self.assertIn("frame-ancestors 'none'", policy)
+
+    def test_console_uses_public_oidc_config_and_serves_packaged_assets(self):
+        config = {
+            "OPENOPS_OIDC_AUTHORIZATION_ENDPOINT": "https://identity.example.test/authorize",
+            "OPENOPS_OIDC_TOKEN_ENDPOINT": "https://identity.example.test/token",
+            "OPENOPS_OIDC_CLIENT_ID": "public-spa-client",
+            "OPENOPS_OIDC_REDIRECT_URI": "http://testserver/console",
+            "OPENOPS_OIDC_AUDIENCE": "amanahops-api",
+            "OPENOPS_OIDC_CLIENT_SECRET": "must-never-be-exposed",
+        }
+        with patch.dict(os.environ, config, clear=False):
+            auth_config = self.client.get("/auth/config")
+            console = self.client.get("/console")
+            script = self.client.get("/console/app.js")
+            stylesheet = self.client.get("/console/style.css")
+        self.assertEqual(auth_config.status_code, 200)
+        self.assertEqual(console.status_code, 200)
+        self.assertEqual(script.status_code, 200)
+        self.assertEqual(stylesheet.status_code, 200)
+        self.assertEqual(auth_config.json()["client_id"], "public-spa-client")
+        self.assertNotIn("client_secret", auth_config.json())
+        self.assertNotIn("must-never-be-exposed", auth_config.text)
+        self.assertIn("AmanahOps", console.text)
+        self.assertIn("code_challenge_method", script.text)
+        self.assertIn("sessionStorage", script.text)
+        self.assertNotIn("localStorage", script.text)
 
     def test_missing_bearer_is_rejected(self):
         response = self.client.get("/runs")
