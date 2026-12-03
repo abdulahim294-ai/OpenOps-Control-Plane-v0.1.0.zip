@@ -99,6 +99,20 @@ docker compose ps
 
 The API is bound to 127.0.0.1:8080 by default. Put a TLS reverse proxy in front of it. PostgreSQL has no published host port and sits on an internal network. The application has a separate egress network for OIDC JWKS and configured webhook destinations. Do not commit .env; use a secret manager in managed production.
 
+## Operations console
+
+AmanahOps includes a lightweight browser console at /console for operators and approvers. It uses the OIDC Authorization Code flow with PKCE and a public SPA client; no client secret is placed in the browser. The access token remains in page memory only. The tab-scoped session storage is used only for the one-time PKCE verifier and OAuth state. Reloading the page requires signing in again.
+
+Configure the authorization endpoint, token endpoint, public client ID, and exact redirect URI in the identity provider. Register the same redirect URI in the provider and set the allowed web origin so the browser can call the token endpoint. The identity provider must issue an access token for the AmanahOps API audience with tenant_id and roles claims. Do not use a confidential web-app client or put a client secret in the browser.
+
+~~~text
+OPENOPS_OIDC_AUTHORIZATION_ENDPOINT=https://identity.example.com/authorize
+OPENOPS_OIDC_TOKEN_ENDPOINT=https://identity.example.com/oauth/token
+OPENOPS_OIDC_CLIENT_ID=YOUR_PUBLIC_SPA_CLIENT_ID
+OPENOPS_OIDC_REDIRECT_URI=https://amanahops.example.com/console
+OPENOPS_OIDC_SCOPE=openid profile email
+~~~
+
 ## Identity and roles
 
 The OIDC access token must contain iss, aud, sub, exp, iat, tenant_id, and roles. Supported roles:

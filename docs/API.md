@@ -2,6 +2,13 @@
 
 Protected routes require an OIDC JWT in an Authorization Bearer header. Run creation and dry-run requests require an Idempotency-Key.
 
+## Browser console and public configuration
+
+- GET /console — serves the browser operations console when the OIDC public SPA client is configured.
+- GET /auth/config — returns only public OIDC client configuration (issuer endpoints, public client ID, redirect URI, scope, and API audience). It does not return secrets.
+
+The browser uses Authorization Code with PKCE. Register the exact redirect URI and allowed web origin in the OIDC provider. Configure the API to validate access tokens for the configured audience. The access token stays in page memory; a page reload requires a new sign-in.
+
 ## Public health
 
 - GET /health
@@ -21,6 +28,8 @@ Protected routes require an OIDC JWT in an Authorization Bearer header. Run crea
 - POST /runs/{id}/cancel — cancel an eligible pending, failed, or timed-out execution. Requires operator or approver.
 - POST /runs/{id}/retry — retry a failed or timed-out execution. Requires operator.
 - POST /runs/{id}/recover — mark an old EXECUTING record TIMED_OUT after the stale threshold. Requires operator.
+- GET /console — operations console, enabled only with OIDC public SPA settings.
+- GET /auth/config — public OIDC client configuration, no secrets.
 
 ## Request body
 

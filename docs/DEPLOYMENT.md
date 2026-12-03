@@ -37,6 +37,11 @@ OPENOPS_DATABASE_URL=postgresql+psycopg://...
 OPENOPS_OIDC_ISSUER=https://identity.example.com/
 OPENOPS_OIDC_AUDIENCE=openops-api
 OPENOPS_OIDC_JWKS_URL=https://identity.example.com/.well-known/jwks.json
+OPENOPS_OIDC_AUTHORIZATION_ENDPOINT=https://identity.example.com/authorize
+OPENOPS_OIDC_TOKEN_ENDPOINT=https://identity.example.com/oauth/token
+OPENOPS_OIDC_CLIENT_ID=YOUR_PUBLIC_SPA_CLIENT_ID
+OPENOPS_OIDC_REDIRECT_URI=https://amanahops.example.com/console
+OPENOPS_OIDC_SCOPE=openid profile email
 OPENOPS_ALLOWED_HOSTS=ops.example.com
 OPENOPS_CORS_ORIGINS=https://console.example.com
 OPENOPS_OIDC_ROLES_CLAIM=roles
@@ -48,7 +53,7 @@ AMANAHOPS_N8N_WEBHOOK_SECRET=<secret-manager-value>
 OPENOPS_ENABLE_DOCS=false
 ~~~
 
-The application fails at startup in production if PostgreSQL is not configured. Protected endpoints return 503 if OIDC settings are incomplete.
+The application fails at startup in production if PostgreSQL is not configured. Protected endpoints return 503 if OIDC settings are incomplete. The browser console additionally requires the authorization endpoint, token endpoint, public SPA client ID, and registered redirect URI. Register the console origin for token-endpoint CORS at the identity provider. Use a public client with Authorization Code and PKCE (S256); do not configure a browser client secret.
 
 ## 4. Network and ingress
 

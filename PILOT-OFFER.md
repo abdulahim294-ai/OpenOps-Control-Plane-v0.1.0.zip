@@ -12,9 +12,10 @@ Validate one approval-gated business automation in a customer's non-production e
 2. One tenant and one operator/approver role mapping.
 3. One fixed, signed HTTPS webhook connector.
 4. One workflow request path from the customer's automation platform to AmanahOps.
-5. One approval-required scenario and two negative tests (self-approval denial and invalid connector/tenant rejection).
-6. Audit record export and hash-chain verification demonstration.
-7. Deployment notes, handover, and one operator walkthrough.
+5. The included browser console configured for the customer's OIDC public client, with operator and approver sign-in.
+6. One approval-required scenario and two negative tests (self-approval denial and invalid connector/tenant rejection).
+7. Audit record export and hash-chain verification demonstration.
+8. Deployment notes, handover, and one operator walkthrough.
 
 ## Excluded scope
 

@@ -17,6 +17,7 @@ Report suspected vulnerabilities privately to **abdulahim294@gmail.com**. Includ
 - Webhook targets are administrator-configured HTTPS URLs; payloads cannot set a destination URL or headers.
 - Public DNS/IP validation, IP pinning with TLS hostname verification, no redirect following, bounded timeouts, HMAC-SHA256 signatures, tenant allowlists, and stable idempotency keys for outbound webhooks.
 - Credential-like fields and bearer strings are redacted in API execution/audit responses.
+- Browser console uses OIDC Authorization Code with PKCE, a public client, no client secret, and keeps the access token in page memory only.
 - Human approval is escalated for high/critical risk, destructive actions, and large blast-radius requests.
 - Streaming request-body size limits, including chunked requests; configure ingress limits too.
 - Parameterized SQL, database connection health checks, and bounded connection pools.
@@ -34,4 +35,5 @@ The local built-in examples are simulations; webhook-dispatch is a real outbound
 - Rate limiting, TLS termination, streaming proxy limits, connection/timeouts, and network egress policies must also be configured at the ingress and infrastructure layers.
 - The built-in hash chain detects accidental or partial audit changes, but without an external signed checkpoint an administrator able to rewrite the entire database can recompute it.
 - PostgreSQL advisory locks serialize AmanahOps state transitions, not external systems' side effects.
+- The browser console uses inline code protected by a restrictive Content Security Policy that permits only same-origin resources, HTTPS API/token connections, and no framing. Continue to treat the console as a security-sensitive UI and review future changes for XSS.
 - No formal penetration test, compliance certification, or production deployment validation is claimed.
