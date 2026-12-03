@@ -8,7 +8,8 @@
 - Added stale EXECUTING recovery and guarded retries.
 - Added recursive redaction of common credential fields in API execution and audit responses.
 - Added a streaming request-body limit, including chunked requests.
-- Added tests for webhook signing, tenant restrictions, private-IP rejection, response redaction, and execution recovery.
+- Added tests for webhook signing, tenant restrictions, private-IP rejection, response redaction, execution recovery, OIDC console configuration, and wheel-packaged UI assets.
+- Added a browser operations console using OIDC Authorization Code with PKCE; the access token remains in page memory and the PKCE verifier is tab-scoped.
 - Added commercial pilot and buyer positioning materials; no customer purchase or contract is claimed.
 
 ## 0.2.0 — production-hardening foundation

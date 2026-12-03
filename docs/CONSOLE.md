@@ -1,6 +1,6 @@
 # AmanahOps browser console
 
-The console is served from the same origin as the API at /console. It is a lightweight operational interface, not a full multi-tenant administration portal.
+The console is served from the same origin as the API at /console. It is a lightweight operational interface for reviewing executions and approvals, not a full multi-tenant administration or billing portal.
 
 ## Identity-provider setup
 

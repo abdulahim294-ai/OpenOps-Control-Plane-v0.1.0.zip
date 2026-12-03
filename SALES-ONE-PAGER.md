@@ -28,7 +28,7 @@ Do not start with payments, refunds, medical decisions, identity verification, o
 
 ## Current boundaries
 
-No native n8n node, graphical console, automatic worker queue, full connector catalog, formal security certification, or SOC 2/ISO report is included. The first engagement should be a scoped pilot, not a claim that AmanahOps is a finished enterprise suite.
+A lightweight OIDC PKCE operations console is included, but there is no full tenant/user administration or billing console, native n8n node, automatic worker queue, full connector catalog, formal security certification, or SOC 2/ISO report. The first engagement should be a scoped pilot, not a claim that AmanahOps is a finished enterprise suite.
 
 ## Proposed first paid pilot
 

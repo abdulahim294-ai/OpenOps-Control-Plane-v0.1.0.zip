@@ -64,7 +64,8 @@ AI agent / n8n / Make / internal application
 | Stale execution recovery | Implemented |
 | Non-root Docker image and isolated PostgreSQL Compose deployment | Implemented |
 | Native n8n node or import-ready n8n workflow | Not included |
-| Graphical administration dashboard | Not included |
+| Basic OIDC PKCE operations console for executions and approvals | Implemented |
+| Full tenant/user administration and billing console | Not included |
 | Distributed worker queue / transactional outbox | Not included |
 | External WORM audit archive | Not included |
 | Formal penetration test or compliance certification | Not claimed |

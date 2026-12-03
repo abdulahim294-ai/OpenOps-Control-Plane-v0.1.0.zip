@@ -34,7 +34,7 @@ Back up PostgreSQL with encryption and point-in-time recovery. Test restoration 
 
 ## Current limitations
 
-There is no graphical administration UI, native n8n node, distributed worker queue, transactional outbox, autoscaler, external action connector catalog, SSO user-management UI, secrets vault, immutable archive, or compliance certification. The signed webhook adapter is synchronous. Schema migrations and full HA/failover remain deployment work.
+There is a lightweight OIDC PKCE operations console, but no full tenant/user administration, billing, or connector lifecycle console. There is no native n8n node, distributed worker queue, transactional outbox, autoscaler, external connector catalog, secrets vault, immutable archive, or compliance certification. The signed webhook adapter is synchronous. Schema migrations and full HA/failover remain deployment work.
 
 ## Roadmap
 
