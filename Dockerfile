@@ -11,7 +11,7 @@ RUN groupadd --system --gid 10001 amanahops \
 WORKDIR /app
 
 COPY pyproject.toml README.md LICENSE ./
-COPY amanahops ./amanahops
+COPY openops ./openops
 
 RUN python -m pip install --no-cache-dir .
 
@@ -22,4 +22,4 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health/live', timeout=3)"
 
-CMD ["uvicorn", "amanahops.api.app:app", "--host", "0.0.0.0", "--port", "8080", "--no-proxy-headers", "--no-server-header"]
+CMD ["uvicorn", "openops.api.app:app", "--host", "0.0.0.0", "--port", "8080", "--no-proxy-headers", "--no-server-header"]
